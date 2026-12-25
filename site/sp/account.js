@@ -56,7 +56,7 @@
     return el('article', { class: 'order' },
       el('div', { class: 'order-head' }, el('b', {}, money(order.amount, order.currency || 'VND')), el('span', { class: `badge ${order.status}` }, t(`order_${order.status}`)), el('span', { class: 'when' }, clock(order.paidAt || order.createdAt))),
       full ? null : el('p', { class: 'notice warn' }, t('acMismatch', { e: order.email })),
-      el('dl', { class: 'facts' }, el('dt', {}, t('acBuyEmail')), el('dd', {}, order.email || t('acNoCode')), ...codeRow('acOrderId', order.orderId, full), ...codeRow('acCheckoutId', order.checkoutId, full), ...codeRow('acPaymentId', order.paymentId, full),
+      el('dl', { class: 'facts' }, el('dt', {}, t('acPrompt')), el('dd', {}, order.prompt || t('acNoCode')), el('dt', {}, t('acBuyEmail')), el('dd', {}, order.email || t('acNoCode')), ...codeRow('acOrderId', order.orderId, full), ...codeRow('acCheckoutId', order.checkoutId, full), ...codeRow('acPaymentId', order.paymentId, full),
         ...(order.invoice ? [el('dt', {}, t('acInvoice')), el('dd', {}, order.invoice)] : []), el('dt', {}, t('acRental')), el('dd', {}, time),
         ...(order.refundedAt ? [el('dt', {}, t('acRefundedAt')), el('dd', {}, clock(order.refundedAt))] : [])),
       full && paid ? el('a', { class: 'backlink', href: `/refund-request?order=${encodeURIComponent(code)}` }, t('refundRequest')) : null);

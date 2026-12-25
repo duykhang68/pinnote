@@ -84,11 +84,11 @@ async function fillPayment(env: SuperPromptEnv, db: Database, orderId: string): 
 
 interface Row {
   checkoutId: string; orderId: string | null; paymentId: string | null; invoice: string | null; emailHash: string | null; hint: string; status: string; amount: number; currency: string;
-  createdAt: number; paidAt: number | null; refundedAt: number | null; rentalStatus: string | null; startedAt: number | null; expiresAt: number | null;
+  createdAt: number; paidAt: number | null; refundedAt: number | null; rentalStatus: string | null; startedAt: number | null; expiresAt: number | null; prompt: string | null;
 }
 const LIST = `SELECT o.checkout_id AS checkoutId, o.order_id AS orderId, o.payment_id AS paymentId, o.invoice_number AS invoice, o.email_hash AS emailHash, o.email_hint AS hint, o.status, o.amount, o.currency,
-    o.created_at AS createdAt, o.paid_at AS paidAt, o.refunded_at AS refundedAt, r.status AS rentalStatus, r.started_at AS startedAt, r.expires_at AS expiresAt
-  FROM super_prompt_orders o LEFT JOIN rental_sessions r ON r.checkout_id = o.checkout_id
+    o.created_at AS createdAt, o.paid_at AS paidAt, o.refunded_at AS refundedAt, r.status AS rentalStatus, r.started_at AS startedAt, r.expires_at AS expiresAt, p.title AS prompt
+  FROM super_prompt_orders o LEFT JOIN rental_sessions r ON r.checkout_id = o.checkout_id LEFT JOIN prompts p ON p.id = r.prompt_id
   WHERE o.email_hash = ?1 OR (?2 IS NOT NULL AND o.session_hash = ?2) ORDER BY o.created_at DESC LIMIT 50`;
 const rowsOf = async (db: Database, user: User, session: string | null): Promise<Row[]> => (await db.prepare(LIST).bind(user.hash, session).all<Row>()).results;
 
@@ -119,7 +119,7 @@ async function overview(env: SuperPromptEnv, db: Database, user: User | null, se
   const orders = rows.map((row) => {
     const status = row.status === 'open' && now - row.createdAt > CHECKOUT_TTL ? 'expired' : row.status;
     const rental = { startedAt: row.startedAt, expiresAt: row.expiresAt, active: row.rentalStatus === 'paid' && (row.expiresAt ?? 0) > now };
-    const base = { status, amount: row.amount, currency: row.currency.toUpperCase(), createdAt: row.createdAt, paidAt: row.paidAt, refundedAt: row.refundedAt, rental };
+    const base = { status, amount: row.amount, currency: row.currency.toUpperCase(), createdAt: row.createdAt, paidAt: row.paidAt, refundedAt: row.refundedAt, rental, prompt: row.prompt };
     // Chưa có đơn thì chưa biết email mua; chỉ khi biết và khác mới là lệch.
     if (row.emailHash !== null && row.emailHash !== user.hash) return { ...base, match: 'email_mismatch', email: row.hint, checkoutId: `${row.checkoutId.slice(0, 8)}…`, orderId: row.orderId && `${row.orderId.slice(0, 8)}…`, paymentId: null, invoice: null };
     return { ...base, match: row.emailHash === null ? 'unknown' : 'ok', email: row.emailHash === null ? null : user.email, checkoutId: row.checkoutId, orderId: row.orderId, paymentId: row.paymentId, invoice: row.invoice };

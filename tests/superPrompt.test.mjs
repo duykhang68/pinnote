@@ -17,7 +17,7 @@ const product = (over = {}) => ({
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage', '0027_super_prompt_refund_requests', '0028_super_prompt_accounts']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage', '0027_super_prompt_refund_requests', '0028_super_prompt_accounts', '0030_super_prompt_rental_prompt']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
   sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
   const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
     VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);
@@ -65,7 +65,7 @@ function setup(t) {
     return { status: res.status, text, data: JSON.parse(text), cookie: res.headers.get('set-cookie') };
   };
   const buy = async (cookie = '') => {
-    const res = await send('/checkout', { body: { planId: PLAN }, cookie });
+    const res = await send('/checkout', { body: { planId: PLAN, prompt: 'a' }, cookie });
     assert.equal(res.status, 200, res.text);
     return { id: `co-${number}`, cookie: res.cookie.split(';')[0], raw: res.cookie };
   };
@@ -126,10 +126,10 @@ test('đang thuê thì không mua thêm được; hết giờ mới mua lại; t
   assert.equal(checkouts.get(first.id).currency, 'vnd');
   checkouts.get(first.id).status = 'succeeded';
   const { data } = await send('/rental/refresh', { body: {}, cookie: first.cookie });
-  const again = await send('/checkout', { body: { planId: PLAN }, cookie: first.cookie });
+  const again = await send('/checkout', { body: { planId: PLAN, prompt: 'a' }, cookie: first.cookie });
   assert.deepEqual([again.status, again.data.error, checkouts.size], [409, 'RENTAL_ACTIVE', 1]);
   pass(3599);
-  assert.equal((await send('/checkout', { body: { planId: PLAN }, cookie: first.cookie })).status, 409);
+  assert.equal((await send('/checkout', { body: { planId: PLAN, prompt: 'a' }, cookie: first.cookie })).status, 409);
   pass(1);
   assert.equal(data.expiresAt, now());
   const second = await buy(first.cookie);
@@ -145,7 +145,7 @@ test('đang thuê thì không mua thêm được; hết giờ mới mua lại; t
 test('mỗi trình duyệt chỉ có một phiên thanh toán: mở lại trang cũ, đã trả thì chờ xác nhận, hỏng thì tạo mới', async (t) => {
   const { send, buy, checkouts, mode } = setup(t);
   const order = await buy();
-  const ask = () => send('/checkout', { body: { planId: PLAN }, cookie: order.cookie });
+  const ask = () => send('/checkout', { body: { planId: PLAN, prompt: 'a' }, cookie: order.cookie });
   assert.deepEqual([(await ask()).data.url, checkouts.size], [`https://polar.sh/checkout/${order.id}`, 1]);
   checkouts.get(order.id).status = 'confirmed';
   assert.equal((await ask()).data.error, 'PAYMENT_PENDING');
@@ -218,8 +218,8 @@ test('Polar lỗi hoặc sai sản phẩm thì không mở; lệnh ghi từ tran
   assert.equal(down.status, 502);
   assert.equal((await send('/prompts/a', { cookie: order.cookie })).data.open, false);
   mode.down = false;
-  assert.equal((await send('/checkout', { body: { planId: PLAN }, origin: 'https://evil.com' })).status, 403);
-  assert.equal((await send('/checkout', { body: { planId: '22222222-2222-4222-8222-222222222222' } })).status, 400);
+  assert.equal((await send('/checkout', { body: { planId: PLAN, prompt: 'a' }, origin: 'https://evil.com' })).status, 403);
+  assert.equal((await send('/checkout', { body: { planId: '22222222-2222-4222-8222-222222222222', prompt: 'a' } })).status, 400);
   const row = db.sqlite.prepare('SELECT session_hash FROM rental_sessions').get();
   assert.ok(!order.cookie.includes(row.session_hash), 'chỉ lưu bản băm của cookie');
 });
@@ -268,8 +268,42 @@ test('mục Rental terms không có nút thuê; thanh toán xong quay lại đú
   assert.match(app, /\$\('rental-terms'\)\.replaceChildren\(\.\.\.\[\.\.\.termsPart\(\), pastPart\(\)\]/);
   assert.match(read('index.html'), /href="\/#rental-terms"/);
   const { send, checkouts } = setup(t);
-  const id = `p-${'a'.repeat(16)}`;
-  await send('/checkout', { body: { planId: PLAN, prompt: id } });
-  await send('/checkout', { body: { planId: PLAN, prompt: 'x&next=https://evil.com' } });
-  assert.deepEqual([...checkouts.values()].map((row) => row.back), [`${ORIGIN}/?p=${id}&checkout_id={CHECKOUT_ID}`, `${ORIGIN}/?checkout_id={CHECKOUT_ID}`]);
+  await send('/checkout', { body: { planId: PLAN, prompt: 'a' } });
+  assert.deepEqual([...checkouts.values()].map((row) => row.back), [`${ORIGIN}/?p=a&checkout_id={CHECKOUT_ID}`]);
+  for (const prompt of ['x&next=https://evil.com', 'nhap', 'chan', '', undefined, 5]) assert.equal((await send('/checkout', { body: { planId: PLAN, prompt } })).data.error, 'UNKNOWN_PROMPT', String(prompt));
+  assert.equal(checkouts.size, 1);
+});
+
+test('một lần trả chỉ mở đúng một prompt; prompt khác vẫn khóa ở API; lượt không rõ prompt không mở gì', async (t) => {
+  const { db, send, buy, checkouts, pass, now } = setup(t);
+  db.sqlite.exec("INSERT INTO prompts (id, source_id, topic_id, title, sanitized_body, preview_text, source_hash, risk_level, publish_status, created_at, updated_at) SELECT 'b', source_id, topic_id, 'Prompt B', 'NOI-DUNG-B', 'Xem trước B', source_hash, 'low', 'approved', 1, 1 FROM prompts WHERE id = 'a'");
+  const order = await buy();
+  checkouts.get(order.id).status = 'succeeded';
+  const { data } = await send('/rental/refresh', { body: {}, cookie: order.cookie });
+  assert.deepEqual(data.open, { a: now() + 3600 });
+  assert.equal((await send('/prompts/a', { cookie: order.cookie })).data.prompt.body, SECRET);
+  const other = await send('/prompts/b', { cookie: order.cookie });
+  assert.equal(other.data.open, false);
+  assert.ok(!other.text.includes('NOI-DUNG-B') && !('mark' in other.data));
+  assert.equal((await send('/checkout', { body: { planId: PLAN, prompt: 'b' }, cookie: order.cookie })).data.error, 'RENTAL_ACTIVE', 'đang thuê thì chưa mua thêm');
+  pass(3600);
+  const second = await send('/checkout', { body: { planId: PLAN, prompt: 'b' }, cookie: order.cookie });
+  assert.equal(second.status, 200);
+  checkouts.get('co-2').status = 'succeeded';
+  assert.deepEqual((await send('/rental/refresh', { body: {}, cookie: order.cookie })).data.open, { b: now() + 3600 });
+  assert.equal((await send('/prompts/b', { cookie: order.cookie })).data.prompt.body, 'NOI-DUNG-B');
+  assert.equal((await send('/prompts/a', { cookie: order.cookie })).data.open, false);
+  db.sqlite.exec('UPDATE rental_sessions SET prompt_id = NULL');
+  for (const id of ['a', 'b']) assert.equal((await send(`/prompts/${id}`, { cookie: order.cookie })).data.open, false);
+});
+
+test('mở trang thanh toán cho prompt A rồi đổi sang B thì được trang của B, không bị đưa về A', async (t) => {
+  const { db, send, buy, checkouts } = setup(t);
+  db.sqlite.exec("INSERT INTO prompts (id, source_id, topic_id, title, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at) SELECT 'b', source_id, topic_id, 'Prompt B', 'B', source_hash, 'low', 'approved', 1, 1 FROM prompts WHERE id = 'a'");
+  const first = await buy();
+  const b = await send('/checkout', { body: { planId: PLAN, prompt: 'b' }, cookie: first.cookie });
+  assert.equal(b.data.url, 'https://polar.sh/checkout/co-2');
+  assert.match(checkouts.get('co-2').back, /\?p=b&/);
+  assert.equal((await send('/checkout', { body: { planId: PLAN, prompt: 'a' }, cookie: first.cookie })).data.url, 'https://polar.sh/checkout/co-1');
+  assert.equal(checkouts.size, 2);
 });

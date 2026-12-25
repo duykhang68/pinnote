@@ -53,7 +53,7 @@ async function setup(t) {
   });
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON; CREATE TABLE processed_webhook_events (event_id TEXT PRIMARY KEY, event_type TEXT, received_at TEXT); CREATE TABLE polar_payments (google_sub TEXT, user_email TEXT, plan_id TEXT, expires_at TEXT, checkout_id TEXT, created_at TEXT); CREATE TABLE account_vaults (google_sub TEXT, email TEXT)');
-  for (const name of readdirSync(new URL('../migrations/', import.meta.url)).filter((file) => /^00(?:19|2\d)_super_prompt/.test(file)).sort()) sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+  for (const name of readdirSync(new URL('../migrations/', import.meta.url)).filter((file) => /^00(?:19|2\d|3\d)_super_prompt/.test(file)).sort()) sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, sanitized_body, preview_text, source_hash, risk_level, publish_status, created_at, updated_at) VALUES ('p-${'a'.repeat(16)}', 'general', 'ui', 'Bài A', ?, 'Xem trước', ?, 'low', 'approved', 1, 1)`).run(BODY, 'a'.repeat(64));
   const admin = randomBytes(32).toString('hex');
   sqlite.prepare('INSERT INTO super_prompt_admins VALUES (?, 1)').run(sha('admin@example.com'));
@@ -73,7 +73,7 @@ async function setup(t) {
   let orders = 0;
   /** Mua một lượt thật: mở thanh toán, Polar gửi order.paid. */
   const buy = async (options = {}) => {
-    const res = await call('/api/super-prompt/checkout', { body: { planId: PLAN }, ...options });
+    const res = await call('/api/super-prompt/checkout', { body: { planId: PLAN, prompt: `p-${'a'.repeat(16)}` }, ...options });
     assert.equal(res.status, 200, res.text);
     const order = { id: `order-${orders += 1}`, checkout_id: `co-${number}`, product_id: PLAN, product: { metadata: { app: 'super-prompt', rental_hours: '1' } }, currency: 'vnd' };
     checkouts.get(order.checkout_id).status = 'succeeded';
@@ -148,7 +148,7 @@ test('hoàn một phần cũng thu hồi; refund.created chỉ tính khi tiền 
   assert.equal((await hook('order.refunded', { id: 'don-cua-san-pham-khac', checkout_id: 'khac', status: 'refunded' })).data.data.revoked, false);
   assert.deepEqual((await manage('/access')).data.audit.map((row) => row.action), ['refund_revoked', 'refund_revoked', 'refund_waiting']);
 
-  const early = await call('/api/super-prompt/checkout', { body: { planId: PLAN }, ip: '198.51.100.10' });
+  const early = await call('/api/super-prompt/checkout', { body: { planId: PLAN, prompt: `p-${'a'.repeat(16)}` }, ip: '198.51.100.10' });
   const order = { id: 'order-som', checkout_id: early.data.url.split('/').pop(), product_id: PLAN, product: { metadata: { app: 'super-prompt', rental_hours: '1' } } };
   assert.equal((await hook('order.refunded', { ...order, status: 'refunded' })).data.data.revoked, true);
   assert.equal((await hook('order.paid', order)).data.data.granted, false);
@@ -299,7 +299,12 @@ test('hoàn tiền: trả trùng thì chỉ hoàn một đơn của cặp, thu h
   record(9, { customer_id: 'khach-2', customer: { email: 'khac@example.com' } });
   assert.deepEqual(verdict(await ask(first, { reason: 'duplicate_payment' })), ['ineligible', 'no_duplicate_found', 'closed']);
   pass(1200);
+  const rent = (order, prompt) => sqlite.prepare("INSERT INTO rental_sessions (checkout_id, order_id, session_hash, product_id, hours, status, created_at, prompt_id) VALUES (?, ?, 'khac', 'x', 1, 'paid', 1, ?)").run(order.checkout_id, order.id, prompt);
+  const elsewhere = record(3);
+  rent(elsewhere, `p-${'b'.repeat(16)}`);
+  assert.deepEqual(verdict(await ask(first, { reason: 'duplicate_payment' })), ['ineligible', 'no_duplicate_found', 'closed'], 'mua hai prompt khác nhau không phải trả trùng');
   const second = record(2);
+  rent(second, `p-${'a'.repeat(16)}`);
   const both = await Promise.all([ask(first, { reason: 'duplicate_payment' }), ask(second, { reason: 'duplicate_payment' })]);
   assert.equal(refunds.length, 1, 'gửi cùng lúc cũng chỉ hoàn một');
   assert.equal(refunds[0].reason, 'duplicate');

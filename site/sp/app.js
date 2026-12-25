@@ -4,8 +4,8 @@
   /** Bị chặn thì mọi API đều trả DRM_BLOCKED: xóa nội dung và chỉ hiện thông báo. */
   const api = (...args) => window.SP.api(...args).catch((error) => {
     if (error.message === 'DRM_BLOCKED') {
-      Object.assign(state, { blocked: error.data, detail: null, prompts: [], notice: null, rental: { active: false, history: [] } });
-      wasOpen = false;
+      Object.assign(state, { blocked: error.data, detail: null, prompts: [], notice: null, rental: { active: false, open: {}, history: [] } });
+      openIds = new Set();
       render();
     }
     throw error;
@@ -24,41 +24,45 @@
     try { if (data.track) localStorage.setItem('sp_track', data.track); else localStorage.removeItem('sp_track'); } catch { /* bị chặn thì tính là khách ẩn danh */ }
     mark = { now: data.now, perf: performance.now(), wall: Date.now() };
   }
-  function remaining() {
-    if (!state.rental?.active || !mark) return 0;
+  /** Giây còn lại của một prompt; không truyền id thì lấy lượt còn lâu nhất. Mỗi lượt thuê chỉ mở đúng một prompt. */
+  function remaining(id = null) {
+    const open = state.rental?.open || {};
+    const until = id ? open[id] || 0 : Math.max(0, ...Object.values(open));
+    if (!until || !mark) return 0;
     // Lấy khoảng lớn hơn: máy ngủ hoặc chỉnh lùi giờ cũng không kéo dài được lượt thuê.
     const passed = Math.max(performance.now() - mark.perf, Date.now() - mark.wall) / 1000;
-    return Math.max(0, Math.ceil(state.rental.expiresAt - mark.now - passed));
+    return Math.max(0, Math.ceil(until - mark.now - passed));
   }
-  const isOpen = () => remaining() > 0;
+  const isOpen = (id) => remaining(id) > 0;
+  /** Prompt đang thuê, để dẫn người xem về đúng chỗ. */
+  const rented = () => Object.keys(state.rental?.open || {}).find((id) => isOpen(id)) ?? null;
   const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
   const canRent = () => Boolean(state.plans?.length && state.prompts.length) && !state.busy;
 
-  /** locked: chưa thuê; active: đang đếm ngược; expired: đã thuê và hết giờ. Chỉ để hiển thị, quyền xem do server giữ. */
-  const phaseOf = (open) => (open ? 'active' : state.rental?.history?.length ? 'expired' : 'locked');
-
-  let wasOpen = false;
+  // Đồng hồ có 3 trạng thái: locked (chưa thuê), active (đang đếm), expired (đã hết giờ). Quyền xem do server giữ.
+  let openIds = new Set();
   let warned = false;
   function tick() {
-    const left = remaining();
+    const now = new Set(Object.keys(state.rental?.open || {}).filter((id) => isOpen(id)));
+    const ended = [...openIds].filter((id) => !now.has(id));
+    openIds = now;
+    if (ended.length) { lock(ended); return; }
+    // Đang xem một prompt thì đồng hồ là của prompt đó; ở trang chủ là lượt đang chạy.
+    const left = remaining(state.id);
     const open = left > 0;
-    if (wasOpen && !open) { lock(); return; }
-    wasOpen = open;
     const warn = open && left < WARN;
     if (warn && !warned) $('live').textContent = t('soon');
     warned = warn;
-    const phase = phaseOf(open);
+    const phase = open ? 'active' : !state.id && state.rental?.history?.length ? 'expired' : 'locked';
     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
     $('clock').textContent = hms(left);
     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
   }
 
   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
-  function lock() {
-    wasOpen = false;
-    if (state.detail) { delete state.detail.prompt.body; state.detail.open = false; }
-    state.rental = { ...state.rental, active: false };
-    state.notice = state.rental.revoked ? 'revoked' : 'expired';
+  function lock(ids) {
+    if (state.detail && ids.includes(state.id)) { delete state.detail.prompt.body; state.detail.open = false; }
+    if (!state.id || ids.includes(state.id)) state.notice = state.rental?.revoked ? 'revoked' : 'expired';
     render();
     void sync();
   }
@@ -70,7 +74,7 @@
     try {
       const data = await api(`/prompts/${encodeURIComponent(state.id)}`);
       if (mine !== request) return;
-      if (data.open && !isOpen()) { delete data.prompt.body; data.open = false; }
+      if (data.open && !isOpen(state.id)) { delete data.prompt.body; data.open = false; }
       state.detail = data;
     } catch (error) {
       if (mine !== request) return;
@@ -82,10 +86,10 @@
 
   async function sync() {
     try {
-      const before = isOpen();
+      const before = isOpen(state.id);
       setRental(await api('/rental'));
       if (state.blocked) { location.reload(); return; }
-      if (before !== isOpen() || Boolean(state.detail?.open) !== isOpen()) await loadDetail();
+      if (before !== isOpen(state.id) || Boolean(state.detail?.open) !== isOpen(state.id)) await loadDetail();
     } catch { /* giữ mốc cũ: đồng hồ vẫn chạy về 0 và khóa */ }
     render();
   }
@@ -189,8 +193,9 @@
 
   /** Khối thuê trong trang của từng prompt. Đây là nơi duy nhất có nút thuê. */
   function planPanel() {
-    const title = el('h2', {}, t(isOpen() ? 'renting' : 'oneHour'));
-    if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
+    const other = rented();
+    const title = el('h2', {}, t(other ? 'renting' : 'oneHour'));
+    if (other) return [title, el('p', { class: 'notice' }, `${t('oneAtATime', { t: clock(state.rental.open[other]) })} `, el('button', { type: 'button', class: 'link', onclick: () => select(other) }, state.prompts.find((prompt) => prompt.id === other)?.title ?? t('view')))];
     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
@@ -213,16 +218,15 @@
 
   /** Phần 2: lưới thẻ mọi prompt theo bộ lọc đang chọn. */
   function offerPart() {
-    const open = isOpen();
     const found = matches();
     const rows = found.slice(0, state.shown);
-    const head = el('div', { class: 'offer-head' }, el('h2', {}, t('forRent')), open ? null : el('span', { class: 'badge' }, t('allAccess')), found.length ? el('p', {}, t('showing', { n: rows.length, m: found.length })) : null);
+    const head = el('div', { class: 'offer-head' }, el('h2', {}, t('forRent')), state.plans?.length ? el('span', { class: 'badge' }, t('perPrompt', { a: money(state.plans[0].amount, state.plans[0].currency) })) : null, found.length ? el('p', {}, t('showing', { n: rows.length, m: found.length })) : null);
     const say = (key) => [head, el('p', { class: 'notice none' }, t(key))];
     if (state.failed) return say('loadFail');
     // Đang tải: giữ sẵn chỗ cho lưới để khối giá bên dưới không nhảy xuống khi dữ liệu về.
     if (!state.loaded) return [head, el('p', { class: 'sr', role: 'status' }, t('loading')), el('div', { class: 'grid', 'aria-hidden': 'true' }, ...Array.from({ length: ROWS }, () => el('div', { class: 'tile wait' })))];
     if (!found.length) return say(state.prompts.length ? 'noMatch' : 'noPrompts');
-    return [head, el('div', { class: 'grid' }, ...rows.map((prompt) => el('button', { type: 'button', class: 'tile', title: prompt.title, onclick: () => select(prompt.id) },
+    return [head, el('div', { class: 'grid' }, ...rows.map((prompt) => [prompt, isOpen(prompt.id)]).map(([prompt, open]) => el('button', { type: 'button', class: 'tile', title: prompt.title, onclick: () => select(prompt.id) },
       el('span', { class: 'kind' }, topicName(prompt)), el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
       el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'), el('span', { class: 'go' }, t(open ? 'view' : 'viewRent')))))),
       found.length > rows.length ? el('button', { type: 'button', class: 'more', onclick: () => { state.shown += ROWS * 2; renderOffer(); } }, t('loadMore')) : null].filter(Boolean);
@@ -231,10 +235,10 @@
 
   function pastPart() {
     const rows = state.rental?.history || [];
-    return rows.length ? el('details', { class: 'past' }, el('summary', {}, `${t('history')} (${rows.length})`), el('ul', {}, ...rows.map((row) => el('li', {}, `${hours(row.hours)}: ${clock(row.startedAt)} – ${clock(row.expiresAt)}`)))) : null;
+    return rows.length ? el('details', { class: 'past' }, el('summary', {}, `${t('history')} (${rows.length})`), el('ul', {}, ...rows.map((row) => el('li', {}, `${row.title ? `${row.title}: ` : ''}${clock(row.startedAt)} – ${clock(row.expiresAt)}`)))) : null;
   }
 
-  const reading = () => Boolean(state.detail?.prompt.body) && isOpen();
+  const reading = () => Boolean(state.detail?.prompt.body) && isOpen(state.id);
   const guard = window.SP.guard({
     area: $('reader'), shade: $('shade'), mark: $('mark'), reading,
     async send(kinds) {
@@ -254,9 +258,9 @@
   function readerPart(item) {
     const back = el('button', { type: 'button', class: 'backlink', onclick: () => select(null) }, `← ${t('back')}`);
     const head = [back, el('h1', {}, item.title), el('p', { class: 'lead' }, item.summary), notice()];
-    if (item.body && isOpen()) return [...head, el('pre', { class: 'body' }, item.body)];
+    if (item.body && isOpen(item.id)) return [...head, el('pre', { class: 'body' }, item.body)];
     return [...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
-      state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, isOpen() ? null : el('section', { class: 'buy' }, ...planPanel())];
+      state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, isOpen(item.id) ? null : el('section', { class: 'buy' }, ...planPanel())];
   }
   /** Hoặc trang đọc một prompt, hoặc trang chủ. Nút thuê chỉ có trong trang của từng prompt. */
   function renderPage() {

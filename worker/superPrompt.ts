@@ -5,6 +5,8 @@
  * - Nội dung trả phí (`body`) chỉ rời server khi phiên thuê còn hạn.
  * - Gói bán lấy từ Polar: sản phẩm một lần có metadata `app = super-prompt`
  *   và `rental_hours = 1`. Không có gói thì không mở được thanh toán.
+ * - Một lần trả tiền mở ĐÚNG MỘT prompt trong 1 giờ (`rental_sessions.prompt_id`). Lượt không rõ prompt thì
+ *   không mở gì.
  * - Mỗi trình duyệt chỉ có một lượt thuê: đang thuê hoặc đang thanh toán thì không mở lượt mới,
  *   nên giờ không bao giờ cộng dồn. Hết giờ mới mua lại được.
  * - Phiên thuê gắn với cookie HttpOnly của trình duyệt đã bấm thanh toán, nên
@@ -66,6 +68,8 @@ interface RentalRow {
   created_at: number;
   started_at: number | null;
   expires_at: number | null;
+  prompt_id?: string | null;
+  title?: string | null;
 }
 
 export const nowSec = (): number => Math.floor(Date.now() / 1000);
@@ -184,23 +188,24 @@ async function catalog(env: SuperPromptEnv, db: Database): Promise<Response> {
   return json({ ok: true, prompts: prompts.results, plans, rate });
 }
 
-async function expiry(db: Database, hash: string | null): Promise<number> {
+/** Giờ hết hạn của lượt đang thuê. Có promptId thì chỉ tính lượt của đúng prompt đó. */
+async function expiry(db: Database, hash: string | null, promptId: string | null = null): Promise<number> {
   if (!hash) return 0;
-  const row = await db.prepare("SELECT MAX(expires_at) AS until FROM rental_sessions WHERE session_hash = ? AND status = 'paid'")
-    .bind(hash).first<{ until: number | null }>();
+  const row = await db.prepare("SELECT MAX(expires_at) AS until FROM rental_sessions WHERE session_hash = ?1 AND status = 'paid' AND (?2 IS NULL OR prompt_id = ?2)")
+    .bind(hash, promptId).first<{ until: number | null }>();
   return row?.until ?? 0;
 }
 
 /** Lượt gần nhất của trình duyệt này đã bị thu hồi (hoàn tiền). Mua lượt mới thì trở lại bình thường. */
-async function wasRevoked(db: Database, hash: string | null): Promise<boolean> {
+async function wasRevoked(db: Database, hash: string | null, promptId: string | null = null): Promise<boolean> {
   if (!hash) return false;
-  const row = await db.prepare("SELECT revoked_at AS at FROM rental_sessions WHERE session_hash = ? AND (status = 'paid' OR revoked_at IS NOT NULL) ORDER BY created_at DESC, revoked_at IS NOT NULL LIMIT 1")
-    .bind(hash).first<{ at: number | null }>();
+  const row = await db.prepare("SELECT revoked_at AS at FROM rental_sessions WHERE session_hash = ?1 AND (?2 IS NULL OR prompt_id = ?2) AND (status = 'paid' OR revoked_at IS NOT NULL) ORDER BY created_at DESC, revoked_at IS NOT NULL LIMIT 1")
+    .bind(hash, promptId).first<{ at: number | null }>();
   return row?.at != null;
 }
 
 async function promptDetail(db: Database, id: string, hash: string | null): Promise<Response> {
-  const until = await expiry(db, hash);
+  const until = await expiry(db, hash, id);
   const now = nowSec();
   const open = until > now;
   // Khi khóa, câu SQL không đọc `sanitized_body`, nên không có đường nào để lộ.
@@ -209,7 +214,7 @@ async function promptDetail(db: Database, id: string, hash: string | null): Prom
      FROM prompts WHERE id = ? AND publish_status = 'approved'`
   ).bind(id).first<{ id: string; topic: string; title: string; summary: string; preview: string; body?: string }>();
   if (!row) return fail(404, 'NOT_FOUND');
-  if (!open && (await wasRevoked(db, hash))) return fail(403, 'RENT_REVOKED');
+  if (!open && (await wasRevoked(db, hash, id))) return fail(403, 'RENT_REVOKED');
   // mark: mã in chìm trên nội dung, trùng với mã tài khoản trong trang quản trị.
   return json({ ok: true, open, now, expiresAt: open ? until : null, ...(open && hash ? { mark: hash.slice(0, 8).toUpperCase() } : {}), prompt: { ...row, preview: row.preview.slice(0, PREVIEW_LIMIT) } });
 }
@@ -218,8 +223,8 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
   const now = nowSec();
   const rows = hash
     ? (await db.prepare(
-        `SELECT checkout_id, product_id, hours, status, created_at, started_at, expires_at FROM rental_sessions
-         WHERE session_hash = ? ORDER BY created_at DESC LIMIT 50`
+        `SELECT r.checkout_id, r.product_id, r.hours, r.status, r.created_at, r.started_at, r.expires_at, r.prompt_id, p.title FROM rental_sessions r
+         LEFT JOIN prompts p ON p.id = r.prompt_id WHERE r.session_hash = ? ORDER BY r.created_at DESC LIMIT 50`
       ).bind(hash).all<RentalRow>()).results
     : [];
   const paid = rows.filter((row) => row.status === 'paid');
@@ -228,11 +233,13 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
     ok: true,
     now,
     active: until > now,
+    // Chỉ những prompt này đang mở, kèm giờ hết hạn của từng cái.
+    open: Object.fromEntries(paid.filter((row) => row.prompt_id && (row.expires_at ?? 0) > now).map((row) => [row.prompt_id, row.expires_at])),
     revoked: until <= now && (await wasRevoked(db, hash)),
     ...(hash && rows.length > 0 ? { track: await trackToken(db, hash) } : {}),
     expiresAt: until || null,
     pending: rows.some((row) => row.status === 'pending' && now - row.created_at < PENDING_TTL),
-    history: paid.map((row) => ({ hours: row.hours, startedAt: row.started_at, expiresAt: row.expires_at })),
+    history: paid.map((row) => ({ hours: row.hours, startedAt: row.started_at, expiresAt: row.expires_at, title: row.title })),
   });
 }
 
@@ -241,7 +248,7 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
  * (webhook gửi lại, trang hỏi lại) cũng chỉ tính giờ một lần. Trả về true khi vừa mở.
  */
 async function activate(db: Database, checkoutId: string, productId: string, orderId: string | null): Promise<boolean> {
-  const last = "COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = rental_sessions.session_hash AND r.status = 'paid'), 0)";
+  const last = "COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = rental_sessions.session_hash AND r.prompt_id IS rental_sessions.prompt_id AND r.status = 'paid'), 0)";
   const row = await db.prepare(
     `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = ?2,
        started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + ?2 * 3600
@@ -299,9 +306,9 @@ async function refresh(env: SuperPromptEnv, db: Database, hash: string | null): 
 }
 
 /** Lượt thanh toán đang dở của trình duyệt này: mở lại đúng trang cũ, báo đang xác nhận, hoặc đóng nếu đã hỏng. */
-async function openCheckout(env: SuperPromptEnv, db: Database, hash: string): Promise<Response | null> {
-  const rows = (await db.prepare("SELECT checkout_id FROM rental_sessions WHERE session_hash = ? AND status = 'pending' AND created_at > ? ORDER BY created_at DESC LIMIT 5")
-    .bind(hash, nowSec() - PENDING_TTL).all<{ checkout_id: string }>()).results;
+async function openCheckout(env: SuperPromptEnv, db: Database, hash: string, promptId: string): Promise<Response | null> {
+  const rows = (await db.prepare("SELECT checkout_id FROM rental_sessions WHERE session_hash = ? AND prompt_id = ? AND status = 'pending' AND created_at > ? ORDER BY created_at DESC LIMIT 5")
+    .bind(hash, promptId, nowSec() - PENDING_TTL).all<{ checkout_id: string }>()).results;
   for (const { checkout_id: id } of rows) {
     const found = await polar(env, `/v1/checkouts/${encodeURIComponent(id)}`);
     if (found.status === 'open' && typeof found.url === 'string' && found.url.startsWith('https://')) return json({ ok: true, url: found.url });
@@ -316,7 +323,10 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
   const body = (await request.json().catch(() => null)) as { planId?: unknown; prompt?: unknown } | null;
   const planId = typeof body?.planId === 'string' && UUID.test(body.planId) ? body.planId : '';
   // Thanh toán xong thì quay lại đúng prompt vừa bấm thuê.
-  const back = typeof body?.prompt === 'string' && /^p-[0-9a-f]{16}$/.test(body.prompt) ? `p=${body.prompt}` : '';
+  const promptId = typeof body?.prompt === 'string' && body.prompt.length <= 80 ? body.prompt : '';
+  const listed = promptId ? await db.prepare("SELECT id FROM prompts WHERE id = ? AND publish_status = 'approved'").bind(promptId).first<{ id: string }>() : null;
+  if (!listed) return fail(400, 'UNKNOWN_PROMPT');
+  const back = `p=${encodeURIComponent(listed.id)}`;
   const now = nowSec();
   const known = sessionToken(request);
   const knownHash = known ? await sha256(known) : null;
@@ -328,7 +338,7 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
   try {
     plan = (await loadPlans(env)).find((item) => item.id === planId);
     if (!plan) return fail(400, 'UNKNOWN_PLAN');
-    const unfinished = knownHash ? await openCheckout(env, db, knownHash) : null;
+    const unfinished = knownHash ? await openCheckout(env, db, knownHash, promptId) : null;
     if (unfinished) return unfinished;
     const recent = await db.prepare('SELECT COUNT(*) AS n FROM rental_sessions WHERE created_at > ?').bind(now - 60).first<{ n: number }>();
     if ((recent?.n ?? 0) >= CHECKOUTS_PER_MINUTE) return fail(429, 'BUSY');
@@ -339,9 +349,9 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
         currency: plan.currency.toLowerCase(),
         // Đang đăng nhập thì điền sẵn email, để đơn khớp với tài khoản.
         ...(user ? { customer_email: user.email } : {}),
-        success_url: `${origin}/?${back ? `${back}&` : ''}checkout_id={CHECKOUT_ID}`,
-        return_url: `${origin}/${back ? `?${back}` : ''}`,
-        metadata: { app: 'super-prompt', rental_hours: plan.hours },
+        success_url: `${origin}/?${back}&checkout_id={CHECKOUT_ID}`,
+        return_url: `${origin}/?${back}`,
+        metadata: { app: 'super-prompt', rental_hours: plan.hours, prompt_id: promptId },
       }),
     });
     id = typeof created.id === 'string' ? created.id : '';
@@ -354,9 +364,9 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
   const token = known ?? newToken();
   // Hai tab bấm cùng lúc: chỉ một lượt được ghi, lượt kia không bao giờ nhận được địa chỉ thanh toán.
   const saved = await db.prepare(
-    `INSERT INTO rental_sessions (checkout_id, session_hash, product_id, hours, created_at) SELECT ?1, ?2, ?3, ?4, ?5
-     WHERE NOT EXISTS (SELECT 1 FROM rental_sessions WHERE session_hash = ?2 AND ((status = 'pending' AND created_at > ?6) OR (status = 'paid' AND expires_at > ?5))) RETURNING checkout_id`
-  ).bind(id, await sha256(token), plan.id, plan.hours, now, now - PENDING_TTL).first();
+    `INSERT INTO rental_sessions (checkout_id, session_hash, product_id, hours, created_at, prompt_id) SELECT ?1, ?2, ?3, ?4, ?5, ?7
+     WHERE NOT EXISTS (SELECT 1 FROM rental_sessions WHERE session_hash = ?2 AND ((status = 'pending' AND prompt_id = ?7 AND created_at > ?6) OR (status = 'paid' AND expires_at > ?5))) RETURNING checkout_id`
+  ).bind(id, await sha256(token), plan.id, plan.hours, now, now - PENDING_TTL, promptId).first();
   if (!saved) return fail(409, 'PAYMENT_PENDING');
   await recordCheckout(db, id, await sha256(token), plan.amount, plan.currency);
   return json({ ok: true, url }, 200, {

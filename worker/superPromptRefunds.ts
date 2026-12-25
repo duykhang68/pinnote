@@ -2,7 +2,7 @@
  * Yêu cầu hoàn tiền (`/api/super-prompt/refund-request`): đối chiếu với Rental terms rồi mới gọi Polar.
  *
  * Tiền chỉ tự động được hoàn khi server TỰ chứng minh được một trong hai trường hợp:
- *   duplicate_payment: cùng khách, cùng sản phẩm, có đơn đã trả khác cách đơn này không quá 1 giờ;
+ *   duplicate_payment: cùng khách, cùng MỘT prompt, có đơn đã trả khác cách đơn này không quá 1 giờ;
  *   provider_fault:    đơn đã trả mà lượt thuê chưa từng mở.
  * Lời khách kể không phải bằng chứng: mọi trường hợp còn lại chờ người xem (`manual_review`).
  *
@@ -67,7 +67,11 @@ async function evaluate(env: SuperPromptEnv, db: Database, order: Order, reason:
       .filter((other) => other.id !== order.id && other.customer_id === order.customer_id && other.product_id === order.product_id && other.status === 'paid' && other.refunded_amount === 0
         && Math.abs(timeOf(other) - timeOf(order)) <= DUPLICATE_WINDOW)
       .sort((a, b) => timeOf(a) - timeOf(b) || a.id.localeCompare(b.id));
+    // Mỗi đơn mở một prompt: hai đơn cho hai prompt khác nhau là mua hai lần, không phải trả trùng.
+    const promptOf = async (item: Order): Promise<string | null> => (await db.prepare('SELECT prompt_id AS id FROM rental_sessions WHERE order_id = ? OR checkout_id = ? LIMIT 1').bind(item.id, item.checkout_id).first<{ id: string | null }>())?.id ?? null;
+    const wanted = await promptOf(order);
     for (const other of others) {
+      if (wanted === null || (await promptOf(other)) !== wanted) continue;
       // Đơn kia phải còn được giữ lại, nếu không khách mất cả hai lượt mà vẫn được hoàn hết.
       const leaving = await db.prepare("SELECT 1 AS yes FROM refund_requests WHERE order_id = ? AND status IN ('refunding', 'refunded')").bind(other.id).first();
       if (!leaving) return { decision: 'eligible', rule: 'duplicate_verified', pair: [order.id, other.id].sort().join('|') };
