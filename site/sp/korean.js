@@ -1,6 +1,6 @@
 /* Khóa tiếng Hàn: lưới bài học, thuê từng bài, đồng hồ đếm ngược. Quyền xem do server giữ (worker/koreanLessons.ts). */
 (() => {
-  const { t, el, hours, money, clock, markdown } = window.SP;
+  const { t, el, hours, money, clock, lessonBody, lessonFacts } = window.SP;
   const $ = (id) => document.getElementById(id);
   const WARN = 600;
   const PAGE = '/korean-course';
@@ -160,8 +160,9 @@
     return [...head, el('div', { class: 'grid lessons' }, ...state.lessons.map(tile))];
   }
   function readerPart(lesson) {
-    const head = [el('button', { type: 'button', class: 'backlink', onclick: () => select(null) }, `← ${t('back')}`), el('h1', {}, lesson.title), el('p', { class: 'lead' }, label(lesson)), notice()];
-    if (reading()) return [...head, el('div', { class: 'body lesson' }, ...markdown(state.detail.body))];
+    const head = [el('button', { type: 'button', class: 'backlink', onclick: () => select(null) }, `← ${t('back')}`), el('h1', {}, lesson.title)];
+    if (reading()) return [...head, lessonFacts(lesson, [['krAccess', t('until', { t: clock(lesson.expiresAt) })]]), notice(), lessonBody(state.detail.body)];
+    head.push(el('p', { class: 'lead' }, label(lesson)), notice());
     return [...head, el('h2', {}, t('preview')), el('p', { class: 'body' }, lesson.summary), isOpen(lesson.slug) ? el('p', { class: 'notice' }, t('loading')) : el('section', { class: 'buy' }, el('h2', {}, t('krThis')),
       el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(lesson.hours)), el('span', { class: 'price' }, money(lesson.price, 'VND')))),
       lesson.onSale ? el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: state.busy, onclick: rent }, t('krRent')), el('p', {}, t('krRule'))) : el('p', { class: 'notice' }, t('krNotOnSale')))];

@@ -205,6 +205,9 @@ async function accountPage(request: Request, env: GatewayEnv, url: URL): Promise
 
 /** Trang con báo cáo đồng bộ, cùng phiên đăng nhập với trang quản trị. */
 const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
+/** Trang riêng của một bài tiếng Hàn. Mọi bài dùng chung một file HTML không chứa dữ liệu; nội dung lấy qua API có phiên. */
+const LESSONS_PAGE = `${ADMIN_PAGE}/korean`;
+const lessonIdOf = (pathname: string): string | null => /^\/super-prompt-admin\/korean\/([a-z0-9][a-z0-9-]{1,30})\/?$/i.exec(pathname)?.[1] ?? null;
 
 /**
  * `/super-prompt-admin`: có đăng nhập và phiên riêng, không dùng phiên của `/admin-only`.
@@ -224,11 +227,15 @@ async function superPromptAdmin(request: Request, env: GatewayEnv, ctx: unknown,
     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-  if (pathname !== ADMIN_PAGE && pathname !== SYNC_REPORT_PAGE) {
+  const lessonId = lessonIdOf(pathname);
+  const lessonPage = lessonId && `${LESSONS_PAGE}/${lessonId.toUpperCase()}`;
+  if (lessonPage && pathname !== lessonPage) return new Response(null, { status: 308, headers: { location: `${lessonPage}${url.search}` } });
+  if (pathname === LESSONS_PAGE || pathname === `${LESSONS_PAGE}/`) return new Response(null, { status: 308, headers: { location: `${ADMIN_PAGE}?view=korean` } });
+  if (!lessonPage && pathname !== ADMIN_PAGE && pathname !== SYNC_REPORT_PAGE) {
     const clean = pathname.replace(/(?:\.html|\/)$/, '');
     return clean === ADMIN_PAGE || clean === SYNC_REPORT_PAGE ? new Response(null, { status: 308, headers: { location: clean } }) : notFound(env, url);
   }
-  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? `/site${pathname}` : '/site/sp/login', url.origin)));
+  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? `/site${lessonPage ? `${ADMIN_PAGE}/korean-lesson` : pathname}` : '/site/sp/login', url.origin)));
   if (!page.ok) return new Response('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
   const headers = new Headers(page.headers);
   headers.delete('etag');

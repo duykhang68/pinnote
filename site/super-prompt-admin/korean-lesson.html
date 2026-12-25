@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Korean lesson · Super Prompt Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="/sp/app.css">
+<link rel="stylesheet" href="/sp/admin.css">
+<link rel="stylesheet" href="/sp/korean.css">
+</head>
+<body>
+<div class="admin" id="app">
+  <header class="top">
+    <div class="wrap">
+      <nav class="crumbs" data-label="krPath" aria-label="You are here">
+        <a href="/super-prompt-admin">Admin</a><i aria-hidden="true">/</i><a href="/super-prompt-admin?view=korean" data-t="krBrand">Korean course</a><i aria-hidden="true">/</i><b id="crumb" aria-current="page"></b>
+      </nav>
+      <button type="button" class="link push" id="lang" data-t="lang">Tiếng Việt</button>
+      <button type="button" class="link" id="signOut" data-t="signOut">Sign out</button>
+    </div>
+  </header>
+  <div class="actions">
+    <div class="wrap">
+      <a class="btn plain" id="back" href="/super-prompt-admin?view=korean">← <span data-t="krBack">Back to list</span></a>
+      <p id="saveState"></p>
+      <div class="buttons">
+        <button type="button" class="btn" id="save" disabled>Save</button>
+        <button type="button" class="btn plain" id="publish" data-t="krPublish" disabled>Publish</button>
+        <button type="button" class="btn plain" id="archive" data-t="krArchive" disabled>Archive</button>
+        <button type="button" class="btn plain" id="polar" data-t="krPolar" disabled>Sync Polar</button>
+      </div>
+    </div>
+  </div>
+  <main class="wrap paper" id="main"></main>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
+<script src="/sp/common.js"></script>
+<script src="/sp/admin-common.js"></script>
+<script src="/sp/lesson.js"></script>
+<script src="/sp/korean-lesson.js"></script>
+</body>
+</html>

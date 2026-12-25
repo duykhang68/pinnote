@@ -37,11 +37,11 @@ const newToken = (): string => Array.from(crypto.getRandomValues(new Uint8Array(
 const LIVE = "r.session_id = ?1 AND r.status = 'active' AND r.expires_at > ?2";
 export const SELLABLE = "l.status = 'published' AND l.sync_status = 'synced' AND l.polar_product_id IS NOT NULL";
 
-interface Listed { slug: string; title: string; level: string; topic: string; summary: string; price: number; hours: number; drm: number; onSale: number; expiresAt: number | null; pending: number; refunded: number }
+interface Listed { id: string; slug: string; title: string; level: string; topic: string; summary: string; price: number; hours: number; drm: number; onSale: number; expiresAt: number | null; pending: number; refunded: number }
 /** Danh sách và trạng thái khóa. Câu SQL này không bao giờ đọc content_markdown. */
 async function lessonsOf(db: Database, session: string | null, slug: string | null = null): Promise<Listed[]> {
   return (await db.prepare(
-    `SELECT l.slug, l.title, l.level, l.topic, l.summary_preview AS summary, l.price_vnd AS price, l.duration_hours AS hours, l.drm_enabled AS drm, (${SELLABLE}) AS onSale,
+    `SELECT l.lesson_id AS id, l.slug, l.title, l.level, l.topic, l.summary_preview AS summary, l.price_vnd AS price, l.duration_hours AS hours, l.drm_enabled AS drm, (${SELLABLE}) AS onSale,
        (SELECT MAX(r.expires_at) FROM korean_lesson_rentals r WHERE r.lesson_id = l.lesson_id AND ${LIVE}) AS expiresAt,
        EXISTS (SELECT 1 FROM korean_lesson_rentals r WHERE r.lesson_id = l.lesson_id AND r.session_id = ?1 AND r.status = 'pending' AND r.created_at > ?2 - ${PENDING_TTL}) AS pending,
        COALESCE((SELECT r.status = 'refunded' FROM korean_lesson_rentals r WHERE r.lesson_id = l.lesson_id AND r.session_id = ?1 AND r.status <> 'pending' ORDER BY r.created_at DESC LIMIT 1), 0) AS refunded
@@ -282,14 +282,19 @@ async function productFor(env: SuperPromptEnv, lesson: Pick<Lesson, 'id' | 'titl
  * Ghi bài học. Đổi nội dung thì vẫn bán; đổi giá thì ngừng bán (`pending`) tới khi giá trên Polar khớp lại.
  * `updated_at` chỉ đổi khi bài thật sự đổi, vì sitemap dùng nó làm lastmod.
  * Trạng thái: thao tác sau cùng thắng. Sheet không đổi cột status thì giữ lựa chọn trong trang quản trị.
+ * Phần chữ cũng vậy: bài đã sửa trong trang quản trị được giữ (KEEP) tới khi Sheet đổi phần chữ của bài đó.
  */
+const TEXTS = ['title', 'level', 'topic', 'summary_preview', 'content_markdown'] as const;
+type Texts = Pick<Lesson, 'title' | 'level' | 'topic' | 'summary' | 'content'>;
+const textHash = ({ title, level, topic, summary, content }: Texts): Promise<string> => sha256(JSON.stringify([title, level, topic, summary, content]));
+const KEEP = 'korean_lessons.sheet_hash = ?14';
 const UPSERT = `INSERT INTO korean_lessons (lesson_id, slug, title, level, topic, summary_preview, content_markdown, duration_hours, price_vnd, drm_enabled, status, sheet_status, position, updated_at)
   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ?13)
-  ON CONFLICT (lesson_id) DO UPDATE SET slug = excluded.slug, title = excluded.title, level = excluded.level, topic = excluded.topic, summary_preview = excluded.summary_preview, content_markdown = excluded.content_markdown,
+  ON CONFLICT (lesson_id) DO UPDATE SET slug = excluded.slug, ${TEXTS.map((name) => `${name} = CASE WHEN ${KEEP} THEN korean_lessons.${name} ELSE excluded.${name} END`).join(', ')}, sheet_hash = CASE WHEN ${KEEP} THEN korean_lessons.sheet_hash ELSE '' END,
     duration_hours = excluded.duration_hours, sync_status = CASE WHEN korean_lessons.price_vnd = excluded.price_vnd THEN korean_lessons.sync_status ELSE 'pending' END, price_vnd = excluded.price_vnd,
     drm_enabled = excluded.drm_enabled, status = CASE WHEN korean_lessons.sheet_status = excluded.sheet_status THEN korean_lessons.status ELSE excluded.status END, sheet_status = excluded.sheet_status, position = excluded.position,
-    updated_at = CASE WHEN korean_lessons.slug = excluded.slug AND korean_lessons.title = excluded.title AND korean_lessons.level = excluded.level AND korean_lessons.topic = excluded.topic
-      AND korean_lessons.summary_preview = excluded.summary_preview AND korean_lessons.content_markdown = excluded.content_markdown AND korean_lessons.duration_hours = excluded.duration_hours
+    updated_at = CASE WHEN korean_lessons.slug = excluded.slug AND (${KEEP} OR (${TEXTS.map((name) => `korean_lessons.${name} = excluded.${name}`).join(' AND ')}))
+      AND korean_lessons.duration_hours = excluded.duration_hours
       AND korean_lessons.price_vnd = excluded.price_vnd AND (korean_lessons.sheet_status = excluded.sheet_status OR korean_lessons.status = excluded.status) THEN korean_lessons.updated_at ELSE excluded.updated_at END`;
 
 async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string): Promise<Response> {
@@ -315,7 +320,7 @@ async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string):
     let error: string | null = null;
     let product: string | null = null;
     try {
-      await db.prepare(UPSERT).bind(lesson.id, lesson.slug, lesson.title, lesson.level, lesson.topic, lesson.summary, lesson.content, lesson.hours, lesson.price, lesson.drm ? 1 : 0, lesson.status, lesson.position, now).run();
+      await db.prepare(UPSERT).bind(lesson.id, lesson.slug, lesson.title, lesson.level, lesson.topic, lesson.summary, lesson.content, lesson.hours, lesson.price, lesson.drm ? 1 : 0, lesson.status, lesson.position, now, await textHash(lesson)).run();
       if (down) throw down;
       product = await productFor(env, lesson, known);
       await db.prepare("UPDATE korean_lessons SET polar_product_id = ?, sync_status = 'synced', sync_error = NULL WHERE lesson_id = ? AND price_vnd = ?").bind(product, lesson.id, lesson.price).run();
@@ -380,6 +385,49 @@ async function archive(db: Database, id: string, actor: string): Promise<Respons
   return json({ ok: true, status: 'archived' });
 }
 
+/** Nối lại hoặc sửa giá sản phẩm Polar của một bài. Hỏng thì ngừng bán bài đó, giống lần đồng bộ cả tab. */
+async function syncPolar(env: SuperPromptEnv, db: Database, id: string, actor: string): Promise<Response> {
+  const row = await db.prepare(`${STORED} WHERE lesson_id = ?`).bind(id).first<Stored>();
+  if (!row) return fail(404, 'NOT_FOUND');
+  let product: string;
+  try { product = await productFor(env, row, await products(env)); } catch (error) {
+    if (!(error instanceof PolarError)) throw error;
+    await db.prepare("UPDATE korean_lessons SET sync_status = 'error', sync_error = ? WHERE lesson_id = ?").bind(error.message, id).run();
+    return fail(424, error.message);
+  }
+  const done = await db.prepare("UPDATE korean_lessons SET polar_product_id = ?, sync_status = 'synced', sync_error = NULL WHERE lesson_id = ? AND price_vnd = ? RETURNING lesson_id").bind(product, id, row.price).first();
+  if (!done) return fail(409, 'changed');
+  await audit(db, actor, 'korean_synced', id);
+  return json({ ok: true });
+}
+
+const LIMITS = { title: 200, level: 40, topic: 60, summary: 600, body: 100_000 } as const;
+/**
+ * Lưu phần chữ của bài, không đổi trạng thái bán, giá hay slug. updatedAt là bản người soạn đang xem: bài đã đổi
+ * ở nơi khác thì từ chối, không ghi đè.
+ */
+async function save(db: Database, id: string, input: Record<string, unknown>, actor: string): Promise<Response> {
+  const text = {} as Record<keyof typeof LIMITS, string>;
+  for (const key of Object.keys(LIMITS) as Array<keyof typeof LIMITS>) {
+    const value = input[key];
+    if (typeof value !== 'string') return fail(400, 'BAD_LESSON');
+    text[key] = value.normalize('NFC').replace(/\r\n?/g, '\n').trim();
+    if (text[key].length > LIMITS[key]) return fail(422, 'too_long');
+  }
+  if (!Number.isInteger(input.updatedAt)) return fail(400, 'BAD_LESSON');
+  if (!text.title || !text.body) return fail(422, 'empty_content');
+  const now = await db.prepare('SELECT title, level, topic, summary_preview AS summary, content_markdown AS content FROM korean_lessons WHERE lesson_id = ?').bind(id).first<Texts>();
+  if (!now) return fail(404, 'NOT_FOUND');
+  // Lần sửa đầu tiên: bản đang lưu chính là bản của Sheet. updated_at luôn tăng để hai tab không cùng lưu được.
+  const row = await db.prepare(
+    `UPDATE korean_lessons SET title = ?1, level = ?2, topic = ?3, summary_preview = ?4, content_markdown = ?5, sheet_hash = CASE WHEN sheet_hash = '' THEN ?6 ELSE sheet_hash END,
+       updated_at = MAX(?7, updated_at + 1) WHERE lesson_id = ?8 AND updated_at = ?9 RETURNING lesson_id`
+  ).bind(text.title, text.level, text.topic, text.summary, text.body, await textHash(now), nowSec(), id, input.updatedAt).first();
+  if (!row) return fail(409, 'stale');
+  await audit(db, actor, 'korean_saved', id);
+  return adminLesson(db, id);
+}
+
 async function overview(db: Database): Promise<Response> {
   const now = nowSec();
   const [lessons, rentals] = await Promise.all([
@@ -393,19 +441,23 @@ async function overview(db: Database): Promise<Response> {
 
 /** Xem trước: toàn bộ nội dung cho quản trị viên, kể cả bản nháp. Không đụng tới quyền xem của trang công khai. */
 async function adminLesson(db: Database, id: string): Promise<Response> {
-  const lesson = await db.prepare(`SELECT lesson_id AS id, slug, title, topic, level, summary_preview AS summary, content_markdown AS body, price_vnd AS price, duration_hours AS hours, status FROM korean_lessons WHERE lesson_id = ?`).bind(id).first();
+  const lesson = await db.prepare(`SELECT lesson_id AS id, slug, title, topic, level, summary_preview AS summary, content_markdown AS body, price_vnd AS price, duration_hours AS hours, status,
+    drm_enabled AS drm, sync_status AS sync, sync_error AS error, polar_product_id AS product, updated_at AS updatedAt, sheet_hash <> '' AS edited FROM korean_lessons WHERE lesson_id = ?`).bind(id).first();
   return lesson ? json({ ok: true, lesson }) : fail(404, 'NOT_FOUND');
 }
 
 /** `/super-prompt-admin/api/korean*`. Trả null khi không phải đường dẫn của phần này. Chỉ gọi sau khi cổng đã xác nhận phiên admin. */
-export async function koreanAdmin(env: SuperPromptEnv & SyncEnv, db: Database, method: string, route: string, actor: string): Promise<Response | null> {
+export async function koreanAdmin(env: SuperPromptEnv & SyncEnv, db: Database, method: string, route: string, actor: string, body: Record<string, unknown> = {}): Promise<Response | null> {
   if (method === 'GET' && route === '/korean') return overview(db);
   const lesson = /^\/korean\/lessons\/([A-Z0-9][A-Z0-9-]{1,30})$/.exec(route);
   if (method === 'GET' && lesson) return adminLesson(db, lesson[1]);
   if (method !== 'POST') return null;
   if (route === '/korean/sync') return sync(env, db, actor);
   if (route === '/korean/publish-all') return publish(env, db, null, actor);
-  const one = /^\/korean\/lessons\/([A-Z0-9][A-Z0-9-]{1,30})\/(publish|archive)$/.exec(route);
-  if (one) return one[2] === 'publish' ? publish(env, db, one[1], actor) : archive(db, one[1], actor);
+  const [, id, action] = /^\/korean\/lessons\/([A-Z0-9][A-Z0-9-]{1,30})\/(publish|archive|save|sync-polar)$/.exec(route) ?? [];
+  if (action === 'publish') return publish(env, db, id, actor);
+  if (action === 'archive') return archive(db, id, actor);
+  if (action === 'save') return save(db, id, body, actor);
+  if (action === 'sync-polar') return syncPolar(env, db, id, actor);
   return null;
 }

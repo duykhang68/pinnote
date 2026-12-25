@@ -1,13 +1,8 @@
 /* Mục Korean course: đồng bộ tab KOREAN COURSE sang D1 và Polar, xem bài và lượt thuê. */
 window.SP.koreanView = ({ render, live }) => {
-  const { t, el, admin, clock, money, hours, table, dot, markdown } = window.SP;
+  const { t, el, admin, clock, money, hours, table, dot, lessonError: why } = window.SP;
   const state = { data: null, failed: false, busy: false, note: null };
   const blank = (key) => el('p', { class: 'blank' }, t(key));
-  const SHEET = new Set(['missing_secret', 'google_login_failed', 'auth_401_403', 'tab_missing', 'sheet_http_error', 'timeout', 'invalid_json_or_html', 'sheet_empty']);
-  const POLAR = new Set(['polar_unauthorized', 'polar_not_configured', 'polar_unavailable', 'polar_rejected']);
-  const OWN = new Set(['missing_polar_product_scope', 'rate_unavailable', 'columns_missing', 'no_valid_rows', 'bad_id', 'bad_slug', 'empty_content', 'bad_price', 'bad_hours', 'duplicate', 'd1_error', 'changed']);
-  const why = (code) => (SHEET.has(code) ? t(`err_${code}`) : POLAR.has(code) ? t(`cerr_${code}`, { d: '' }) : OWN.has(code) ? t(`kerr_${code}`) : t('syncFail'));
-
   let first = true;
   async function load() {
     try { state.data = await admin('/korean'); state.failed = false; } catch { state.failed = true; }
@@ -33,19 +28,10 @@ window.SP.koreanView = ({ render, live }) => {
     const failed = results.filter((row) => row.status === 'error');
     return { ok: !failed.length, text: [t('krPublishedAll', { n: results.length - failed.length, m: results.length }), ...failed.map((row) => `${row.id}: ${why(row.error)}`)].join(' ') };
   });
-  async function preview(id) {
-    let lesson;
-    try { ({ lesson } = await admin(`/korean/lessons/${id}`)); } catch { state.note = { ok: false, text: t('loadFail') }; live(state.note.text); render(); return; }
-    window.SP.preview({
-      title: lesson.title, lead: [lesson.topic, lesson.level].filter(Boolean).join(' · '),
-      open: () => [el('div', { class: 'body lesson' }, ...markdown(lesson.body))],
-      locked: () => [el('h2', {}, t('preview')), el('p', { class: 'body' }, lesson.summary), el('h2', {}, t('krThis')), el('p', { class: 'lead' }, `${money(lesson.price, 'VND')} / ${hours(lesson.hours)}`)],
-      action: lesson.status === 'published' ? null : { label: 'krPublish', run: () => publish(id) },
-    });
-  }
+  const pageOf = (id) => `/super-prompt-admin/korean/${id}`;
   function actions(row) {
     const button = (key, onclick) => el('button', { type: 'button', class: 'link', disabled: state.busy, 'aria-label': `${t(key)}: ${row.id}`, onclick }, t(key));
-    return el('span', { class: 'acts' }, button('pvButton', () => preview(row.id)), row.status === 'published' ? el('a', { class: 'link', href: `/korean-course?l=${row.slug}`, target: '_blank', rel: 'noopener' }, t('krSee')) : null,
+    return el('span', { class: 'acts' }, el('a', { class: 'link', href: pageOf(row.id), 'aria-label': `${t('krOpen')}: ${row.id}` }, t('krOpen')), row.status === 'published' ? el('a', { class: 'link', href: `/korean-course?l=${row.slug}`, target: '_blank', rel: 'noopener' }, t('krSee')) : null,
       row.status === 'published' ? button('krArchive', () => archive(row.id)) : button('krPublish', () => publish(row.id)));
   }
   async function run() {
@@ -70,7 +56,7 @@ window.SP.koreanView = ({ render, live }) => {
       el('div', { class: 'code-note' }, note ? el('p', { class: `notice${note.ok ? '' : ' warn'}`, role: 'status' }, note.text) : null)];
     if (!data) return [...head, blank(state.failed ? 'loadFail' : 'loading')];
     return [...head,
-      data.lessons.length ? table([t('krLesson'), t('fTopic'), t('codeValueCol'), t('colStatus'), 'Polar', 'Polar ID', 'DRM', t('krSold'), t('colAction')], data.lessons.map((row) => [el('span', { class: 'path', title: row.title }, `${row.id} · ${row.title}`), row.topic || '–', `${money(row.price, 'VND')} / ${hours(row.hours)}`,
+      data.lessons.length ? table([t('krLesson'), t('fTopic'), t('codeValueCol'), t('colStatus'), 'Polar', 'Polar ID', 'DRM', t('krSold'), t('colAction')], data.lessons.map((row) => [el('a', { class: 'path', href: pageOf(row.id), title: row.title }, `${row.id} · ${row.title}`), row.topic || '–', `${money(row.price, 'VND')} / ${hours(row.hours)}`,
         t(`kr_${row.status}`), row.sync === 'pending' ? t('state_never') : el('span', { title: row.error ? why(row.error) : '' }, dot(row.sync === 'synced' ? 'ok' : 'error')), el('span', { title: row.product ?? '' }, row.product ? `${row.product.slice(0, 8)}…` : '–'), t(row.drm ? 'on' : 'off'), row.sold, actions(row)])) : blank('krNoLessons'),
       el('h2', {}, t('krRentals')),
       data.rentals.length ? table([t('krLesson'), t('account2'), 'Email', t('rqOrderCol'), t('colStatus'), t('krStarted'), t('codeExpiry')], data.rentals.map((row) => [row.lesson, row.account.toUpperCase(), row.email || '–', row.order ?? '–',

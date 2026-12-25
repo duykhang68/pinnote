@@ -326,3 +326,36 @@ test('đồng bộ lại không đổi updated_at của bài không đổi, đ�
   await manage('/korean/sync', {});
   assert.deepEqual(times(), [before, now()]);
 });
+
+test('lưu trong trang quản trị: chặn khách và bản cũ, đồng bộ giữ bản đã sửa tới khi Sheet đổi', async (t) => {
+  const { manage, call, sheet, buy, read } = await setup(t);
+  const get = async () => (await manage('/korean/lessons/KR-001')).data.lesson;
+  const old = await get();
+  const text = { title: 'Tên mới', level: 'TOPIK 5', topic: 'Kinh tế', summary: 'Mô tả', body: '## BAN-SUA', updatedAt: old.updatedAt };
+  assert.equal((await call('/super-prompt-admin/api/korean/lessons/KR-001/save', { body: text })).status, 401);
+  assert.equal((await manage('/korean/lessons/KR-001/save', { ...text, body: ' ' })).data.error, 'empty_content');
+  assert.equal((await manage('/korean/lessons/KR-001/save', { ...text, title: 'a'.repeat(201) })).data.error, 'too_long');
+  assert.equal((await manage('/korean/lessons/KR-001/save', text)).data.lesson.body, '## BAN-SUA');
+  assert.equal((await manage('/korean/lessons/KR-001/save', text)).data.error, 'stale');
+  assert.equal((await read(1)).text.includes('BAN-SUA'), false);
+  const { cookie } = await buy(1);
+  assert.equal((await read(1, cookie)).data.lesson.body, '## BAN-SUA');
+  await manage('/korean/sync', {});
+  assert.deepEqual([(await get()).body, (await get()).edited], ['## BAN-SUA', 1]);
+  sheet.rows[1] = line(1, { body: '# SHEET-MOI' });
+  await manage('/korean/sync', {});
+  assert.deepEqual([(await get()).body, (await get()).edited], ['# SHEET-MOI', 0]);
+  assert.equal((await manage('/korean/lessons/KR-001/sync-polar', {})).status, 200);
+});
+
+test('bộ vẽ: I. rồi 1. rồi a) rồi gạch đầu dòng; bảng ASCII thẳng cột với chữ Hàn', async () => {
+  const window = { SP: {} };
+  new Function('window', readFileSync(new URL('../site/sp/lesson.js', import.meta.url), 'utf8'))(window);
+  const { outline, wire } = window.SP;
+  const blocks = outline('# KR-001 · Tên\n\n## 1. Mục tiêu\n- Ý rời\n\n## 2. Ngữ pháp\n1. **Một**\n   - Sắc thái\n   - Ví dụ\n2. Hai\n   - Chỉ một ý\n\n### ① Con\n#### Nhỏ\n| A | B |\n| :--- | --- |\n| 경기 | x |');
+  assert.deepEqual(blocks.map(({ label, kind }) => label ?? kind), ['I.', '-', 'II.', '1.', 'a)', 'b)', '2.', '-', '1.', 'a)', 'table']);
+  const width = (text) => [...text].reduce((sum, c) => sum + (/[\u4e00-\u9fff\uac00-\ud7a3]/.test(c) ? 2 : 1), 0);
+  const lines = wire([['Từ vựng', 'Hanja', 'Nghĩa'], ['경기 침체', '景氣沈滯', 'Suy thoái kinh tế '.repeat(8)]]);
+  assert.ok(lines[1].includes('TỪ VỰNG'));
+  assert.deepEqual([new Set(lines.map(width)).size, width(lines[0]) <= 92], [1, true]);
+});

@@ -203,7 +203,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
     if (request.method === 'DELETE') return (await codesAdmin(env, db, 'DELETE', route, {}, actor)) ?? fail(405, 'METHOD_NOT_ALLOWED');
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
-    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor)) ?? (await refundsAdmin(env, db, 'POST', route, body, actor)) ?? (await koreanAdmin(env, db, 'POST', route, actor));
+    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor)) ?? (await refundsAdmin(env, db, 'POST', route, body, actor)) ?? (await koreanAdmin(env, db, 'POST', route, actor, body));
     if (access) return access;
     if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
     if (route === '/sync/reset') return await resetSync(db, body.sources);

@@ -258,7 +258,31 @@ window.SP = (() => {
     pvLocked: ['Locked', 'Chưa thuê'],
     krPublish: ['Publish', 'Mở bán'],
     krArchive: ['Archive', 'Gỡ'],
-    krSee: ['View', 'Xem'],
+    krSee: ['Public page', 'Trang công khai'],
+    krOpen: ['View / Edit', 'Xem / Sửa'],
+    krCode: ['Lesson code', 'Mã bài'],
+    krLevel: ['Level', 'Cấp độ'],
+    krHours: ['Rental time', 'Thời lượng thuê'],
+    krPrice: ['Rental price', 'Giá thuê'],
+    krDrm: ['Copy protection (DRM)', 'Chống sao chép (DRM)'],
+    krAccess: ['Your rental', 'Lượt thuê'],
+    krBody: ['Lesson content (Markdown)', 'Nội dung bài học (Markdown)'],
+    krTable: ['Table: {c}', 'Bảng: {c}'],
+    krDiagram: ['Diagram', 'Sơ đồ'],
+    krPath: ['You are here', 'Vị trí trang'],
+    krBack: ['Back to list', 'Quay lại danh sách'],
+    krEdit: ['Edit', 'Soạn'],
+    krSave: ['Save', 'Lưu'],
+    krSaveDraft: ['Save draft', 'Lưu nháp'],
+    krPolar: ['Sync Polar', 'Đồng bộ Polar'],
+    krSaved: ['{c} was saved.', 'Đã lưu {c}.'],
+    krPolarDone: ['{c} matches its Polar product.', '{c} đã khớp với sản phẩm trên Polar.'],
+    krDirty: ['Unsaved changes', 'Có thay đổi chưa lưu'],
+    krClean: ['Updated {t}', 'Cập nhật {t}'],
+    krMissing: ['There is no lesson with this code.', 'Không có bài học nào mang mã này.'],
+    krEdited: ['Edited here. Sync keeps this version until the lesson text changes in the Sheet.', 'Đã sửa tại đây. Đồng bộ giữ bản này cho tới khi phần chữ của bài trong Sheet thay đổi.'],
+    krEditHelp: ['## makes section I, ### makes item 1, #### makes item a). Tables use | columns |. Price, rental time, and slug are edited in the Sheet.', '## là mục I, ### là mục 1, #### là ý a). Bảng dùng | cột |. Giá, thời lượng và slug sửa trong Sheet.'],
+    krEditLive: ['This lesson is on sale. Saved changes show to renters right away.', 'Bài đang bán. Lưu xong là người thuê thấy ngay bản mới.'],
     krPublishAll: ['Publish all drafts ({n})', 'Mở bán mọi bản nháp ({n})'],
     krPublished: ['{c} is on sale.', 'Đã mở bán {c}.'],
     krArchived: ['{c} was taken down.', 'Đã gỡ {c}.'],
@@ -291,9 +315,12 @@ window.SP = (() => {
     kerr_bad_hours: ['The rental time must be 1 to 24 hours.', 'Thời gian thuê phải từ 1 đến 24 giờ.'],
     kerr_duplicate: ['The lesson_id or slug appears twice.', 'lesson_id hoặc slug bị trùng.'],
     kerr_d1_error: ['Could not save this lesson.', 'Chưa lưu được bài này.'],
+    kerr_stale: ['This lesson changed somewhere else. Copy your edits, reload the page, then save again.', 'Bài đã thay đổi ở nơi khác. Hãy chép lại phần vừa sửa, tải lại trang rồi lưu lần nữa.'],
+    kerr_too_long: ['The title, level, topic, or description is too long.', 'Tiêu đề, cấp độ, chủ đề hoặc mô tả quá dài.'],
     kerr_changed: ['This lesson just changed. Check it, then publish again.', 'Bài vừa thay đổi. Hãy xem lại rồi mở bán.'],
     audit_korean_published: ['Korean lesson published', 'Mở bán bài tiếng Hàn'],
     audit_korean_archived: ['Korean lesson taken down', 'Gỡ bài tiếng Hàn'],
+    audit_korean_saved: ['Korean lesson edited', 'Sửa bài tiếng Hàn'],
     audit_korean_synced: ['Korean lessons synced', 'Đồng bộ bài tiếng Hàn'],
     codesLead: ['Customers type the code in the Discount code box at Polar checkout, and Polar lowers the total. Use only letters and numbers.', 'Khách nhập mã vào ô Discount code ở trang thanh toán Polar và Polar tự giảm tiền. Mã chỉ gồm chữ và số.'],
     codeNew: ['New code', 'Tạo mã'],
@@ -663,26 +690,6 @@ window.SP = (() => {
     return format.format(amount / 10 ** format.resolvedOptions().maximumFractionDigits);
   };
   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
-  // --- Markdown tối giản, dựng bằng DOM nên chữ trong bài không bao giờ thành mã HTML. ---
-  const inline = (text) => text.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map((part) => (/^\*\*[^*]+\*\*$/.test(part) ? el('strong', {}, part.slice(2, -2)) : part));
-  function markdown(text) {
-    const nodes = [];
-    let group = null;
-    for (const line of text.replace(/\r/g, '').split('\n')) {
-      const item = /^\s*(?:([-*])|\d+[.)])\s+(.*)$/.exec(line);
-      const head = /^(#{1,6})\s+(.*)$/.exec(line);
-      if (item) {
-        const tag = item[1] ? 'ul' : 'ol';
-        if (group?.localName !== tag) nodes.push(group = el(tag));
-        group.append(el('li', {}, ...inline(item[2])));
-        continue;
-      }
-      group = null;
-      if (head) nodes.push(el(head[1].length > 2 ? 'h3' : 'h2', {}, ...inline(head[2])));
-      else if (line.trim()) nodes.push(el('p', {}, ...inline(line.trim())));
-    }
-    return nodes;
-  }
 
-  return { t, plain, apply, toggle, el, flow, api, hours, money, clock, markdown };
+  return { t, plain, apply, toggle, el, flow, api, hours, money, clock };
 })();

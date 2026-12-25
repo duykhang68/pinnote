@@ -117,5 +117,11 @@
     box.querySelector('.scroll').scrollTop = 0;
   }
 
-  Object.assign(window.SP, { admin, number, figure, table, dot, reason, syncBar, preview });
+  const SHEET = new Set(['missing_secret', 'google_login_failed', 'auth_401_403', 'tab_missing', 'sheet_http_error', 'timeout', 'invalid_json_or_html', 'sheet_empty']);
+  const POLAR = new Set(['polar_unauthorized', 'polar_not_configured', 'polar_unavailable', 'polar_rejected']);
+  const OWN = new Set(['missing_polar_product_scope', 'rate_unavailable', 'columns_missing', 'no_valid_rows', 'bad_id', 'bad_slug', 'empty_content', 'bad_price', 'bad_hours', 'duplicate', 'd1_error', 'changed', 'stale', 'too_long']);
+  /** Mã lỗi của khóa tiếng Hàn thành câu cho người quản trị. */
+  const lessonError = (code) => (SHEET.has(code) ? t(`err_${code}`) : POLAR.has(code) ? t(`cerr_${code}`, { d: '' }) : OWN.has(code) ? t(`kerr_${code}`) : t('syncFail'));
+
+  Object.assign(window.SP, { admin, number, figure, table, dot, reason, syncBar, preview, lessonError });
 })();
