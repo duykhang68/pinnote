@@ -243,3 +243,14 @@ test('trang công khai không còn chọn giờ và chỉ có đúng một nút 
   assert.equal(app.match(/onclick: rent\b/g).length, 1);
   assert.equal(app.match(/t\('rent'\)/g).length, 1);
 });
+
+test('hướng dẫn không có nút thuê hay link; danh sách và khối giá đứng sau; API danh sách không có nội dung', async (t) => {
+  const app = readFileSync(new URL('../site/sp/app.js', import.meta.url), 'utf8');
+  const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
+  assert.ok(guide.length > 200);
+  assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
+  assert.match(app, /\[notice, \.\.\.guidePart\(\), \.\.\.rentalPart\(\), \.\.\.planPanel\(\)\]/);
+  const { send } = setup(t);
+  const catalog = await send('/catalog');
+  for (const prompt of catalog.data.prompts) assert.deepEqual(Object.keys(prompt).sort(), ['id', 'summary', 'title', 'topic', 'topicEn', 'topicVi']);
+});

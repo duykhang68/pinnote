@@ -10,6 +10,19 @@ window.SP = (() => {
     inactive: ['No active rental', 'Chưa thuê'],
     until: ['Ends at {t}', 'Hết hạn lúc {t}'],
     browser: ['Works in this browser only.', 'Chỉ dùng trên trình duyệt này.'],
+    toGuide: ['Guide and price', 'Hướng dẫn và giá'],
+    guide: ['How renting works', 'Hướng dẫn thuê prompt'],
+    guide1: ['Pick a topic, read the preview', 'Chọn chủ đề, xem trước prompt'],
+    guide1b: ['Free, no account needed', 'Miễn phí, không cần tài khoản'],
+    guide2: ['Pay for 1 hour with Polar', 'Thanh toán gói 1 giờ qua Polar'],
+    guide2b: ['One payment opens every prompt', 'Trả một lần, mở mọi prompt'],
+    guide3: ['01:00:00  the countdown starts', '01:00:00  đồng hồ đếm ngược'],
+    guide3b: ['Read in this browser, no copying', 'Đọc trên trình duyệt này, không copy'],
+    guide4: ['00:00:00  prompts lock again', '00:00:00  prompt tự khóa lại'],
+    guide4b: ['Rent again when you need more', 'Cần đọc tiếp thì thuê lượt mới'],
+    forRent: ['Prompts for rent', 'Prompt cho thuê'],
+    allAccess: ['All-access 1h pass', 'Mở tất cả trong 1 giờ'],
+    showing: ['{n} of {m} prompts', '{n} trên {m} prompt'],
     rent: ['Rent 1h', 'Thuê 1 giờ'],
     oneHour: ['1-hour rental', 'Gói thuê 1 giờ'],
     left: ['left', 'còn lại'],
@@ -20,12 +33,6 @@ window.SP = (() => {
     loading: ['Loading…', 'Đang tải…'],
     noPrompts: ['No prompts yet.', 'Chưa có prompt nào.'],
     noHistory: ['No rentals in this browser yet.', 'Trình duyệt này chưa có lượt thuê nào.'],
-    welcome: ['Prompts you can rent by the hour', 'Prompt chuẩn, thuê theo giờ'],
-    welcomeLead: ['Pay once and read every prompt for 1 hour.', 'Trả một lần, đọc mọi prompt trong 1 giờ.'],
-    how: ['How it works', 'Cách thuê'],
-    how1: ['Press Rent 1h and pay with Polar.', 'Bấm Thuê 1 giờ rồi thanh toán qua Polar.'],
-    how2: ['The countdown starts when your payment is confirmed.', 'Đồng hồ bắt đầu chạy khi thanh toán được xác nhận.'],
-    how3: ['When it reaches 00:00:00, the prompts lock again. You can rent again after that.', 'Về 00:00:00 thì prompt khóa lại. Lúc đó mới thuê tiếp được.'],
     renting: ['Your rental is running', 'Bạn đang thuê'],
     oneAtATime: ['Your rental ends at {t}. You can rent again after it ends; time cannot be added up.', 'Lượt thuê kết thúc lúc {t}. Hết giờ mới mua lại được, không cộng dồn giờ.'],
     planRule: ['One rental at a time, in this browser only. Prompts are read-only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này. Prompt chỉ để đọc.'],
@@ -324,6 +331,9 @@ window.SP = (() => {
   }
   function toggle() { lang = lang === 'vi' ? 'en' : 'vi'; store.set(lang); apply(); }
 
+  /** Bỏ dấu và chữ hoa để gõ "dong bo" vẫn ra "Đồng bộ". */
+  const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+
   /** Dựng phần tử; chữ luôn đi qua textContent nên không chèn được HTML. */
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -354,5 +364,5 @@ window.SP = (() => {
   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
   const navButton = (label, count, current, onclick) => el('li', {}, el('button', { type: 'button', 'aria-current': String(current), onclick },
     el('span', {}, label), count == null ? null : el('span', { class: 'count' }, String(count))));
-  return { t, apply, toggle, el, api, hours, money, clock, navButton };
+  return { t, plain, apply, toggle, el, api, hours, money, clock, navButton };
 })();

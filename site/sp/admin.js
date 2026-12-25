@@ -1,6 +1,6 @@
 /* Trang quản trị: lưới thẻ prompt, ngăn kéo duyệt, Smart Dashboard, luật che. API chỉ mở cho phiên sp_admin_session. */
 (() => {
-  const { t, el, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
+  const { t, el, plain, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
   const $ = (id) => document.getElementById(id);
   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
   const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage'];
@@ -21,8 +21,6 @@
   // --- Dữ liệu và lọc ---
   const topics = () => state.info?.topics || [];
   const topicName = (id) => topics().find((topic) => topic.id === id)?.[document.documentElement.lang === 'vi' ? 'vi' : 'en'] ?? id;
-  /** Bỏ dấu và chữ hoa để gõ "dong bo" vẫn ra "Đồng bộ". */
-  const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
   const inStatus = () => (state.prompts || []).filter((prompt) => prompt.status === STATUS[state.status]);
   function matches() {
     const words = plain(state.query).split(/\s+/).filter(Boolean);

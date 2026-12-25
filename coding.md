@@ -51,6 +51,308 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-hu-o-ng-da-n-ascii-va-danh-sa-ch-ch-20261225-071450-4436c96] Super Prompt: hướng dẫn ASCII và danh sách cho thuê
+<!-- coding-task id=super-prompt-hu-o-ng-da-n-ascii-va-danh-sa-ch-ch-20261225-071450-4436c96 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 07:14:50 GMT+7 (2026-12-25T00:14:50.618Z)
+- **HEAD lúc ghi:** `4436c96894e04089bc34f82b5314d6fee78273b8` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 6 file · +102 / −20 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: ASCII guide and rental list
+- **VI:** Khung phải có hướng dẫn 4 bước và danh sách prompt cho thuê với một nút thuê; thêm ô tìm kiếm.
+- **EN:** The main pane shows a four-step guide and the rental list with one rent button; adds search.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `site/index.html` | 2 | 1 |
+| M | `site/sp/admin.js` | 1 | 3 |
+| M | `site/sp/app.css` | 20 | 1 |
+| M | `site/sp/app.js` | 51 | 8 |
+| M | `site/sp/common.js` | 17 | 7 |
+| M | `tests/superPrompt.test.mjs` | 11 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/site/index.html b/site/index.html
+index c0d7f0a..80446da 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -22,7 +22,8 @@
+     <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><a class="link" href="/rental-policy" data-t="policy">Rental terms</a></div>
+   </nav>
+   <section class="list" aria-labelledby="listTitle">
+-    <div class="bar"><h2 id="listTitle" data-t="all">All prompts</h2></div>
++    <div class="bar"><h2 id="listTitle" data-t="all">All prompts</h2><button type="button" class="link push narrow" id="toGuide" data-t="toGuide">Guide and price</button></div>
++    <div class="find"><input type="search" id="find" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic"></div>
+     <div class="scroll" id="list"></div>
+   </section>
+   <main class="note">
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index 95b6891..eadb9cf 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -1,6 +1,6 @@
+ /* Trang quản trị: lưới thẻ prompt, ngăn kéo duyệt, Smart Dashboard, luật che. API chỉ mở cho phiên sp_admin_session. */
+ (() => {
+-  const { t, el, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
++  const { t, el, plain, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
+   const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage'];
+@@ -21,8 +21,6 @@
+   // --- Dữ liệu và lọc ---
+   const topics = () => state.info?.topics || [];
+   const topicName = (id) => topics().find((topic) => topic.id === id)?.[document.documentElement.lang === 'vi' ? 'vi' : 'en'] ?? id;
+-  /** Bỏ dấu và chữ hoa để gõ "dong bo" vẫn ra "Đồng bộ". */
+-  const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+   const inStatus = () => (state.prompts || []).filter((prompt) => prompt.status === STATUS[state.status]);
+   function matches() {
+     const words = plain(state.query).split(/\s+/).filter(Boolean);
+diff --git a/site/sp/app.css b/site/sp/app.css
+index b72d5b8..ff17a42 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -105,7 +105,6 @@ div.item:hover { background: var(--bg); }
+ .fine a { color: inherit; }
+ .act { display: flex; align-items: center; gap: 16px; min-height: 72px; margin-top: 8px; }
+ .act p { color: var(--muted); font-size: 13px; }
+-.steps li { margin-top: 8px; }
+ 
+ .field { display: block; margin-top: 16px; }
+ .field span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+@@ -140,6 +139,26 @@ div.item:hover { background: var(--bg); }
+ }
+ @media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } }
+ 
++/* Trang chủ: hướng dẫn ASCII, rồi danh sách cho thuê. */
++.find { flex: none; height: 53px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
++.find input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #cfcfcf; background: var(--bg); }
++.narrow { display: none; }
++.art { margin: 20px 0 0; padding: 20px 16px; overflow-x: auto; border: 1px solid var(--line); background: var(--side); font: 14px/1.35 "JetBrains Mono", var(--mono); font-variant-numeric: tabular-nums; }
++.art code { font: inherit; }
++.rent-head { display: flex; align-items: center; gap: 12px; margin-top: 44px; }
++.page .rent-head h2 { margin: 0; font-size: 22px; }
++.badge { padding: 0 8px; background: var(--select); color: #00661b; font-size: 13px; line-height: 24px; }
++.offers { margin-top: 12px; border-top: 1px solid var(--line); }
++.offers button { display: flex; align-items: center; gap: 16px; width: 100%; height: 60px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); text-align: left; }
++.offers button:hover { background: #fafafa; }
++.offers .what { flex: 1; min-width: 0; }
++.offers .what > * { display: block; overflow: hidden; font-size: 13px; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
++.offers .what b { font-size: 15px; font-weight: 600; color: var(--text); }
++.offers .tag { flex: none; }
++
++@media (max-width: 860px) { .narrow { display: block; } }
++@media (max-width: 480px) { .art { padding: 14px 10px; font-size: 12px; } }
++
+ /* Chống sao chép: các lớp này nằm đè lên, không đổi bố cục. */
+ .note { position: relative; }
+ .secure { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+diff --git a/site/sp/app.js b/site/sp/app.js
+index ca857a6..0577463 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -1,6 +1,6 @@
+ /* Trang công khai: danh sách prompt, thuê theo giờ, đồng hồ đếm ngược. */
+ (() => {
+-  const { t, el, hours, money, clock, navButton } = window.SP;
++  const { t, el, plain, hours, money, clock, navButton } = window.SP;
+   /** Bị chặn thì mọi API đều trả DRM_BLOCKED: xóa nội dung và chỉ hiện thông báo. */
+   const api = (...args) => window.SP.api(...args).catch((error) => {
+     if (error.message === 'DRM_BLOCKED') {
+@@ -12,7 +12,9 @@
+   });
+   const $ = (id) => document.getElementById(id);
+   const WARN = 600;
+-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false, blocked: null };
++  /** Số dòng hiện trước ở khung phải, để khối giá bên dưới không bị đẩy xuống quá xa. */
++  const ROWS = 12;
++  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false, blocked: null, query: '', shown: ROWS };
+ 
+   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
+   let mark = null;
+@@ -149,7 +151,13 @@
+   function renderSide() {
+     const topics = new Map();
+     for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
+-    const go = (view, topic) => () => { state.view = view; state.topic = topic; $('app').dataset.view = 'list'; render(); };
++    // Chọn chủ đề thì khung phải trở về danh sách cho thuê của chủ đề đó.
++    const go = (view, topic) => () => {
++      Object.assign(state, { view, topic, shown: ROWS });
++      if (state.id) { void select(null); return; }
++      $('app').dataset.view = 'list';
++      render();
++    };
+     $('topics').replaceChildren(
+       navButton(t('all'), state.prompts.length, state.view === 'prompts' && !state.topic, go('prompts', null)),
+       ...[...topics].map(([id, { name, count }]) => navButton(name, count, state.view === 'prompts' && state.topic === id, go('prompts', id))));
+@@ -160,6 +168,13 @@
+     $('rentEnd').textContent = open ? t('until', { t: clock(state.rental.expiresAt) }) : t('browser');
+   }
+ 
++  /** Danh sách theo chủ đề và ô tìm kiếm, dùng chung cho cột giữa và khung phải. */
++  function matches() {
++    const words = plain(state.query).split(/\s+/).filter(Boolean);
++    return state.prompts.filter((prompt) => (!state.topic || prompt.topic === state.topic) && words.every((word) => plain(`${prompt.title} ${prompt.summary} ${prompt.topicEn} ${prompt.topicVi}`).includes(word)));
++  }
++  const lockTag = (open) => el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'));
++
+   function renderList() {
+     const box = $('list');
+     $('listTitle').textContent = state.view === 'history' ? t('history') : state.topic ? topicName(state.prompts.find((prompt) => prompt.topic === state.topic)) : t('all');
+@@ -172,10 +187,10 @@
+       return;
+     }
+     const open = isOpen();
+-    const rows = state.prompts.filter((prompt) => !state.topic || prompt.topic === state.topic);
++    const rows = matches();
+     box.replaceChildren(...(rows.length ? rows.map((prompt) => el('button', { type: 'button', class: 'item', 'aria-current': String(prompt.id === state.id), onclick: () => select(prompt.id) },
+       el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
+-      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
++      lockTag(open))) : [el('p', { class: 'empty' }, t(state.prompts.length ? 'noMatch' : 'noPrompts'))]));
+   }
+ 
+   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
+@@ -202,6 +217,31 @@
+       el('p', { class: 'fine' }, `${t('refundShort')} `, el('a', { href: '/rental-policy' }, t('policy')))].filter(Boolean);
+   }
+ 
++  /** Phần 1: hướng dẫn, chỉ để đọc. Khung do code vẽ nên cạnh phải luôn thẳng ở cả hai ngôn ngữ. */
++  function guidePart() {
++    const steps = [1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]);
++    const width = 42;
++    const row = (text) => `│ ${text}${' '.repeat(Math.max(0, width - [...text.normalize('NFC')].length))} │`;
++    const middle = Math.floor(width / 2) + 1;
++    const edge = (left, right, joint) => `${left}${Array.from({ length: width + 2 }, (_, i) => (i === middle ? joint : '─')).join('')}${right}`;
++    const art = steps.flatMap(([title, detail], i) => [...(i ? [`${' '.repeat(middle + 1)}▼`] : []), edge('┌', '┐', '─'), row(`${i + 1}. ${title}`), row(`   ${detail}`), edge('└', '┘', i < steps.length - 1 ? '┬' : '─')]);
++    return [el('h1', {}, t('guide')), el('pre', { class: 'art', 'aria-hidden': 'true' }, el('code', {}, art.join('\n'))),
++      el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
++  }
++
++  /** Phần 2: mọi prompt cho thuê theo bộ lọc đang chọn. Khối giá và nút thuê nằm ngay bên dưới. */
++  function rentalPart() {
++    const head = el('div', { class: 'rent-head' }, el('h2', {}, t('forRent')), isOpen() ? null : el('span', { class: 'badge' }, t('allAccess')));
++    if (!state.loaded || state.failed) return [head, el('p', { class: 'notice' }, t(state.failed ? 'loadFail' : 'loading'))];
++    const found = matches();
++    if (!found.length) return [head, el('p', { class: 'notice' }, t(state.prompts.length ? 'noMatch' : 'noPrompts'))];
++    const rows = found.slice(0, state.shown);
++    return [head, el('p', { class: 'lead' }, t('showing', { n: rows.length, m: found.length })),
++      el('ul', { class: 'offers' }, ...rows.map((prompt) => el('li', {}, el('button', { type: 'button', onclick: () => select(prompt.id) },
++        el('span', { class: 'what' }, el('b', {}, prompt.title), el('span', {}, topicName(prompt))), lockTag(isOpen()))))),
++      found.length > rows.length ? el('button', { type: 'button', class: 'more', onclick: () => { state.shown += 24; renderNote(); } }, t('loadMore')) : null];
++  }
++
+   const reading = () => Boolean(state.detail?.prompt.body) && isOpen();
+   const guard = window.SP.guard({
+     area: $('noteScroll'), shade: $('shade'), mark: $('mark'), reading,
+@@ -226,8 +266,7 @@
+     const notice = state.notice && el('p', { class: `notice${['expired', 'revoked', 'readOnly', 'slow', 'checkoutFail', 'loadFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
+     const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
+     if (!item) {
+-      page.replaceChildren(...[el('h1', {}, t('welcome')), el('p', { class: 'lead' }, t('welcomeLead')), notice,
+-        el('h2', {}, t('how')), el('ul', { class: 'steps' }, ...['how1', 'how2', 'how3'].map((key) => el('li', {}, t(key)))), ...planPanel()].filter(Boolean));
++      page.replaceChildren(...[notice, ...guidePart(), ...rentalPart(), ...planPanel()].filter(Boolean));
+     } else {
+       const head = [el('h1', {}, item.title), el('p', { class: 'lead' }, item.summary), notice];
+       if (item.body && isOpen()) page.replaceChildren(...[...head, el('pre', { class: 'body' }, item.body)].filter(Boolean));
+@@ -239,13 +278,17 @@
+   function render() { tick(); renderSide(); renderList(); renderNote(); }
+ 
+   $('back').onclick = () => select(null);
+-  $('lang').onclick = () => { window.SP.toggle(); render(); };
++  $('toGuide').onclick = () => { $('app').dataset.view = 'note'; $('noteScroll').scrollTop = 0; };
++  $('find').addEventListener('input', () => { Object.assign(state, { query: $('find').value, shown: ROWS }); renderList(); if (!state.id) renderNote(); });
++  const label = () => { $('find').placeholder = t('search'); };
++  $('lang').onclick = () => { window.SP.toggle(); label(); render(); };
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
+   addEventListener('pageshow', (event) => { if (event.persisted) { state.busy = false; tick(); void sync(); } });
+ 
+   async function start() {
+     window.SP.apply();
++    label();
+     render();
+     setInterval(tick, 250);
+     setInterval(() => guard.stamp(state.detail?.mark), 15_000);
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 7972d00..06887c9 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -10,6 +10,19 @@ window.SP = (() => {
+     inactive: ['No active rental', 'Chưa thuê'],
+     until: ['Ends at {t}', 'Hết hạn lúc {t}'],
+     browser: ['Works in this browser only.', 'Chỉ dùng trên trình duyệt này.'],
++    toGuide: ['Guide and price', 'Hướng dẫn và giá'],
++    guide: ['How renting works', 'Hướng dẫn thuê prompt'],
++    guide1: ['Pick a topic, read the preview', 'Chọn chủ đề, xem trước prompt'],
++    guide1b: ['Free, no account needed', 'Miễn phí, không cần tài khoản'],
++    guide2: ['Pay for 1 hour with Polar', 'Thanh toán gói 1 giờ qua Polar'],
++    guide2b: ['One payment opens every prompt', 'Trả một lần, mở mọi prompt'],
++    guide3: ['01:00:00  the countdown starts', '01:00:00  đồng hồ đếm ngược'],
++    guide3b: ['Read in this browser, no copying', 'Đọc trên trình duyệt này, không copy'],
++    guide4: ['00:00:00  prompts lock again', '00:00:00  prompt tự khóa lại'],
++    guide4b: ['Rent again when you need more', 'Cần đọc tiếp thì thuê lượt mới'],
++    forRent: ['Prompts for rent', 'Prompt cho thuê'],
++    allAccess: ['All-access 1h pass', 'Mở tất cả trong 1 giờ'],
++    showing: ['{n} of {m} prompts', '{n} trên {m} prompt'],
+     rent: ['Rent 1h', 'Thuê 1 giờ'],
+     oneHour: ['1-hour rental', 'Gói thuê 1 giờ'],
+     left: ['left', 'còn lại'],
+@@ -20,12 +33,6 @@ window.SP = (() => {
+     loading: ['Loading…', 'Đang tải…'],
+     noPrompts: ['No prompts yet.', 'Chưa có prompt nào.'],
+     noHistory: ['No rentals in this browser yet.', 'Trình duyệt này chưa có lượt thuê nào.'],
+-    welcome: ['Prompts you can rent by the hour', 'Prompt chuẩn, thuê theo giờ'],
+-    welcomeLead: ['Pay once and read every prompt for 1 hour.', 'Trả một lần, đọc mọi prompt trong 1 giờ.'],
+-    how: ['How it works', 'Cách thuê'],
+-    how1: ['Press Rent 1h and pay with Polar.', 'Bấm Thuê 1 giờ rồi thanh toán qua Polar.'],
+-    how2: ['The countdown starts when your payment is confirmed.', 'Đồng hồ bắt đầu chạy khi thanh toán được xác nhận.'],
+-    how3: ['When it reaches 00:00:00, the prompts lock again. You can rent again after that.', 'Về 00:00:00 thì prompt khóa lại. Lúc đó mới thuê tiếp được.'],
+     renting: ['Your rental is running', 'Bạn đang thuê'],
+     oneAtATime: ['Your rental ends at {t}. You can rent again after it ends; time cannot be added up.', 'Lượt thuê kết thúc lúc {t}. Hết giờ mới mua lại được, không cộng dồn giờ.'],
+     planRule: ['One rental at a time, in this browser only. Prompts are read-only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này. Prompt chỉ để đọc.'],
+@@ -324,6 +331,9 @@ window.SP = (() => {
+   }
+   function toggle() { lang = lang === 'vi' ? 'en' : 'vi'; store.set(lang); apply(); }
+ 
++  /** Bỏ dấu và chữ hoa để gõ "dong bo" vẫn ra "Đồng bộ". */
++  const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
++
+   /** Dựng phần tử; chữ luôn đi qua textContent nên không chèn được HTML. */
+   function el(tag, props = {}, ...children) {
+     const node = document.createElement(tag);
+@@ -354,5 +364,5 @@ window.SP = (() => {
+   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
+   const navButton = (label, count, current, onclick) => el('li', {}, el('button', { type: 'button', 'aria-current': String(current), onclick },
+     el('span', {}, label), count == null ? null : el('span', { class: 'count' }, String(count))));
+-  return { t, apply, toggle, el, api, hours, money, clock, navButton };
++  return { t, plain, apply, toggle, el, api, hours, money, clock, navButton };
+ })();
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 21d3396..9d828cf 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -243,3 +243,14 @@ test('trang công khai không còn chọn giờ và chỉ có đúng một nút
+   assert.equal(app.match(/onclick: rent\b/g).length, 1);
+   assert.equal(app.match(/t\('rent'\)/g).length, 1);
+ });
++
++test('hướng dẫn không có nút thuê hay link; danh sách và khối giá đứng sau; API danh sách không có nội dung', async (t) => {
++  const app = readFileSync(new URL('../site/sp/app.js', import.meta.url), 'utf8');
++  const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
++  assert.ok(guide.length > 200);
++  assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
++  assert.match(app, /\[notice, \.\.\.guidePart\(\), \.\.\.rentalPart\(\), \.\.\.planPanel\(\)\]/);
++  const { send } = setup(t);
++  const catalog = await send('/catalog');
++  for (const prompt of catalog.data.prompts) assert.deepEqual(Object.keys(prompt).sort(), ['id', 'summary', 'title', 'topic', 'topicEn', 'topicVi']);
++});
+```
+
 ## [super-prompt-mo-t-nu-t-thue-duy-nha-t-20261225-070132-285b06c] Super Prompt: một nút thuê duy nhất
 <!-- coding-task id=super-prompt-mo-t-nu-t-thue-duy-nha-t-20261225-070132-285b06c -->
 
