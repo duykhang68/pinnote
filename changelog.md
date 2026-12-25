@@ -99,6 +99,361 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.25.5+604.663bfe3] — 62 commits lên production
+<!-- deploy-entry sha=663bfe332c217ef5590fe66912f526e669114b3f version=v2026.12.25.5+604.663bfe3 run=51718749947 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-25 10:41:41 GMT+7 (2026-12-25T03:41:41.799Z)
+- **Commit deploy:** `663bfe332c217ef5590fe66912f526e669114b3f` (ordinal 604)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/51718749947 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 62 commit · 94 file thay đổi · +26422 / −58 dòng · 2 binary
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `d1c7b52` (gateway) Super Prompt shell at root, old admin UIs under /admin-only/old-admin [PRM-614] [skip ci]
+- `ba9506d` (super-prompt) three-column UI and hourly prompt rental with server-side countdown [PRM-617] [skip ci]
+- `40a315d` (super-prompt) sanitized Sheet sync, D1 prompt library, and review queue [PRM-618] [skip ci]
+- `7be3c4b` (super-prompt) own Google sign-in and session for /super-prompt-admin [PRM-620] [skip ci]
+- `8395711` (super-prompt) Sheet topics, filters, and signed delta sync [PRM-621] [skip ci]
+- `05970ec` (super-prompt) Smart Dashboard and per-source signed sync through two Apps Scripts [PRM-622] [skip ci]
+- `347476e` (super-prompt) admin card grid, Sync report page, gold lock and timer button [PRM-625] [PRM-626] [skip ci]
+- `4b8a923` (super-prompt) one-hour rental in VND, one at a time, with the day's USD equivalent [PRM-626] [skip ci]
+- `99f538c` (super-prompt) activate rentals from the signed order.paid webhook, once per order [PRM-627] [skip ci]
+- `2c29041` (super-prompt) drop the time picker, rent one hour straight from the lock bar [PRM-628] [skip ci]
+- `32dc136` (super-prompt) refund revocation, copy protection with IP blocks, access admin, and Smart Report [PRM-630] [PRM-631] [skip ci]
+- `d4816ab` (super-prompt) ASCII guide and rental list in the main pane [PRM-636] [skip ci]
+- `fef6bf3` (super-prompt) single-flow public page with filter pills and a card grid [PRM-637] [skip ci]
+- `1f982bc` (super-prompt) separate Rental terms section, rent from each prompt [PRM-638] [skip ci]
+- `c9ca669` (super-prompt) refund request page with a server-side terms check [PRM-641] [skip ci]
+- `6f62c49` (super-prompt) buyer Google sign-in and account page with Polar order IDs [PRM-643] [skip ci]
+- `a331d5c` (super-prompt) prompt code section, discount codes created and synced on Polar [PRM-644] [skip ci]
+- `f1e8839` (super-prompt) blank prompt code is generated, with a hint in the field [PRM-644] [skip ci]
+- `9122610` (korean) rent one Korean lesson at a time, synced from the sheet to D1 and Polar [PRM-646] [skip ci]
+- `9a1ba9b` (super-prompt) refunds section, admins approve through Polar or reject with a reason [PRM-647] [skip ci]
+- `4a94f3e` (korean) publish and archive lessons from the admin page [PRM-648] [skip ci]
+- `1366367` (super-prompt) Korean Course button next to the homepage timer [PRM-649] [skip ci]
+- `ff509c9` (super-prompt) admin preview for Korean lessons and prompts [PRM-650] [skip ci]
+- `04b103f` (seo) live sitemap, robots rules, edge-rendered meta and JSON-LD [PRM-651] [skip ci]
+- `607fc10` (super-prompt) pick discount code products from the live Polar list [PRM-652] [skip ci]
+- `e6439de` (seo) Vietnamese keywords for crawlers, IndexNow pings, accurate lastmod [PRM-653] [skip ci]
+- `663bfe3` (super-prompt) own page per Korean lesson, decree 30 layout, ASCII tables
+
+**fix**
+
+- `70790f9` (super-prompt) hash /sp/ asset links so sign-in never runs with stale scripts [PRM-620] [skip ci]
+- `e972f19` (super-prompt) ask Google for the email scope on admin sign-in [PRM-620] [skip ci]
+- `dbbefa7` (super-prompt) Sync now reads Sheets directly, with per-source errors, retry and reset [PRM-623] [PRM-624] [skip ci]
+- `ad6cccb` (super-prompt) keep a single rent button in the price panel [PRM-632] [skip ci]
+- `18a8cbb` (super-prompt) say when Polar permissions stop the refund check [PRM-641] [skip ci]
+- `d8b1299` (super-prompt) each payment opens exactly one prompt for one hour [PRM-644] [skip ci]
+
+**docs**
+
+- `09d2ad1` (changelog) record successful Cloudflare deploy 039ccdc [PRM-613] [skip ci]
+- `0046337` (status) sign-out and forced SSO on /admin-only live [PRM-613] [skip ci]
+- `ee810c7` (status) Super Prompt shell and old-admin grouping live [PRM-614] [skip ci]
+- `f478132` (status) Super Prompt hourly rental UI live [PRM-617] [skip ci]
+- `4d1100e` (status) Super Prompt sanitized sync and review queue live [PRM-618] [skip ci]
+- `32fb972` (status) own sign-in for /super-prompt-admin live [PRM-620] [skip ci]
+- `a3c9030` (status) Super Prompt Sheet topics and delta sync live [PRM-621] [skip ci]
+- `dbfb284` (status) Super Prompt Smart Dashboard live, Apps Script step pending [PRM-622] [skip ci]
+- `c762603` (status) Super Prompt direct Sheet sync live [PRM-623] [PRM-624] [skip ci]
+- `96e01b8` (status) Super Prompt card grid and Sync report live [PRM-625] [PRM-626] [skip ci]
+- `1525aa2` (status) Super Prompt hourly rental on sale [PRM-626] [PRM-627] [skip ci]
+- `32545d5` (status) Super Prompt direct one-hour checkout live [PRM-628] [skip ci]
+- `285b06c` (status) Super Prompt refunds, copy protection and Smart Report live [PRM-630] [PRM-631] [skip ci]
+- `4436c96` (status) single rent button live [PRM-632] [skip ci]
+- `515b2e5` (status) ASCII guide and rental list live [PRM-636] [skip ci]
+- `78560e3` (status) single-flow public page live [PRM-637] [skip ci]
+- `f8433a2` (status) Rental terms section live [PRM-638] [skip ci]
+- `0da4697` (status) buyer accounts live [PRM-643] [PRM-641] [skip ci]
+- `610e6a4` (status) prompt code section live [PRM-644] [skip ci]
+- `6216540` (status) one payment opens one prompt, live [PRM-645] [skip ci]
+- `dd3d696` (status) Korean course page live [PRM-646] [skip ci]
+- `3d564af` (status) refunds section live [PRM-647] [skip ci]
+- `14bd388` (status) Korean publish buttons live [PRM-648] [skip ci]
+- `c648ed5` (status) Korean Course button live [PRM-649] [skip ci]
+- `9477c9b` (status) admin preview live [PRM-650] [skip ci]
+- `63be55f` (status) technical SEO pushed, not deployed yet [PRM-651] [skip ci]
+- `0e7c46a` (status) technical SEO live [PRM-651] [skip ci]
+- `0591f3e` (status) prompt code product list live [PRM-652] [skip ci]
+- `fd567c3` (status) Vietnamese SEO keywords live [PRM-653] [skip ci]
+
+Chi tiết từ body commit `0046337`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `d1c7b52`:
+
+- The root and /super-prompt-admin are placeholders; SSO for the new admin page is not decided yet.
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `ee810c7`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `ba9506d`:
+
+- Plans come from Polar products with metadata app=super-prompt and rental_hours. Paid text is only
+- read from D1 while the browser's rental is live. No plans or prompts are published yet.
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `f478132`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `40a315d`:
+
+- Source text never leaves the owner's machine: the sync script masks it in memory and writes only
+- sanitized rows. Everything waits for review by default, and D1 rejects unreviewed risky rows.
+- The admin API reuses the existing admin session; /super-prompt-admin still has no sign-in of its own.
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `4d1100e`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `7be3c4b`:
+
+- The server verifies a fresh Google ID token, checks the Super Prompt admin list in D1, then issues
+- sp_admin_session (Path=/super-prompt-admin, 12 hours). /admin-only sessions no longer open this page.
+- The admin API moved to /super-prompt-admin/api so the path-scoped cookie reaches it.
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `32fb972`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `70790f9`:
+
+- Cloudflare serves these files with max-age=14400, so browsers paired the new login.js with an old
+- common.js that had no sign-in labels, and the script stopped with a TypeError.
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `e972f19`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `8395711`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `a3c9030`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `05970ec`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `dbfb284`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `dbbefa7`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `c762603`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `347476e`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `96e01b8`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `4b8a923`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `99f538c`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `1525aa2`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `2c29041`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `32545d5`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `32dc136`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `285b06c`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `ad6cccb`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `4436c96`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `d4816ab`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `515b2e5`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `fef6bf3`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `78560e3`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `1f982bc`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `f8433a2`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `c9ca669`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `18a8cbb`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `6f62c49`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `0da4697`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `a331d5c`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `610e6a4`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `f1e8839`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `d8b1299`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `6216540`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `9122610`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `dd3d696`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `9a1ba9b`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `3d564af`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `4a94f3e`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `14bd388`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `1366367`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `c648ed5`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `ff509c9`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `9477c9b`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `04b103f`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `63be55f`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `607fc10`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `0e7c46a`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `0591f3e`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `e6439de`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `fd567c3`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+Chi tiết từ body commit `663bfe3`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+### File thay đổi
+
+Phiên có 94 file thay đổi (> 60) — tổng hợp theo thư mục gốc; danh sách đầy đủ nằm trong từng commit.
+
+| Thư mục | Số file | + | − | Binary |
+|---|---:|---:|---:|---:|
+| `site` | 37 | 3763 | 18 | 2 |
+| `migrations` | 17 | 406 | 0 |  |
+| `worker` | 17 | 3598 | 28 |  |
+| `tests` | 9 | 2471 | 4 |  |
+| `(gốc repo)` | 5 | 15636 | 4 |  |
+| `src` | 4 | 213 | 3 |  |
+| `gas` | 2 | 152 | 0 |  |
+| `scripts` | 2 | 152 | 1 |  |
+| `content` | 1 | 31 | 0 |  |
+
 ## [v2026.12.25.4+542.039ccdc] — 2 commits lên production
 <!-- deploy-entry sha=039ccdcfcb4b0332bf2e5772e45bdc8bca91f22a version=v2026.12.25.4+542.039ccdc run=51640466951 -->
 

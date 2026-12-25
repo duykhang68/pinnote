@@ -6,9 +6,554 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-24T18:06:54.428Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-25T03:41:41.829Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-663bfe3",
+  "version": "v2026.12.25.5+604.663bfe3",
+  "publicVersion": "v2026.12.25.5",
+  "releaseDate": "2026-12-25",
+  "recordedAtLabel": "2026-12-25 10:41:41 GMT+7",
+  "recordedAtIso": "2026-12-25T03:41:41.799Z",
+  "sha": "663bfe332c217ef5590fe66912f526e669114b3f",
+  "shortSha": "663bfe3",
+  "ordinal": 604,
+  "runId": "51718749947",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/51718749947",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 62,
+  "fileCount": 94,
+  "additions": 26422,
+  "deletions": 58,
+  "binaryCount": 2,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "d1c7b52",
+    "type": "feat",
+    "scope": "gateway",
+    "label": "Super Prompt shell at root, old admin UIs under /admin-only/old-admin [PRM-614] [skip ci]",
+    "body": "The root and /super-prompt-admin are placeholders; SSO for the new admin page is not decided yet.\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "ba9506d",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "three-column UI and hourly prompt rental with server-side countdown [PRM-617] [skip ci]",
+    "body": "Plans come from Polar products with metadata app=super-prompt and rental_hours. Paid text is only\nread from D1 while the browser's rental is live. No plans or prompts are published yet.\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "40a315d",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "sanitized Sheet sync, D1 prompt library, and review queue [PRM-618] [skip ci]",
+    "body": "Source text never leaves the owner's machine: the sync script masks it in memory and writes only\nsanitized rows. Everything waits for review by default, and D1 rejects unreviewed risky rows.\nThe admin API reuses the existing admin session; /super-prompt-admin still has no sign-in of its own.\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "7be3c4b",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "own Google sign-in and session for /super-prompt-admin [PRM-620] [skip ci]",
+    "body": "The server verifies a fresh Google ID token, checks the Super Prompt admin list in D1, then issues\nsp_admin_session (Path=/super-prompt-admin, 12 hours). /admin-only sessions no longer open this page.\nThe admin API moved to /super-prompt-admin/api so the path-scoped cookie reaches it.\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "8395711",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "Sheet topics, filters, and signed delta sync [PRM-621] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "05970ec",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "Smart Dashboard and per-source signed sync through two Apps Scripts [PRM-622] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "347476e",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "admin card grid, Sync report page, gold lock and timer button [PRM-625] [PRM-626] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "4b8a923",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "one-hour rental in VND, one at a time, with the day's USD equivalent [PRM-626] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "99f538c",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "activate rentals from the signed order.paid webhook, once per order [PRM-627] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "2c29041",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "drop the time picker, rent one hour straight from the lock bar [PRM-628] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "32dc136",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "refund revocation, copy protection with IP blocks, access admin, and Smart Report [PRM-630] [PRM-631] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "d4816ab",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "ASCII guide and rental list in the main pane [PRM-636] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "fef6bf3",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "single-flow public page with filter pills and a card grid [PRM-637] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "1f982bc",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "separate Rental terms section, rent from each prompt [PRM-638] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "c9ca669",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "refund request page with a server-side terms check [PRM-641] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "6f62c49",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "buyer Google sign-in and account page with Polar order IDs [PRM-643] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "a331d5c",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "prompt code section, discount codes created and synced on Polar [PRM-644] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "f1e8839",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "blank prompt code is generated, with a hint in the field [PRM-644] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "9122610",
+    "type": "feat",
+    "scope": "korean",
+    "label": "rent one Korean lesson at a time, synced from the sheet to D1 and Polar [PRM-646] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "9a1ba9b",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "refunds section, admins approve through Polar or reject with a reason [PRM-647] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "4a94f3e",
+    "type": "feat",
+    "scope": "korean",
+    "label": "publish and archive lessons from the admin page [PRM-648] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "1366367",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "Korean Course button next to the homepage timer [PRM-649] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "ff509c9",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "admin preview for Korean lessons and prompts [PRM-650] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "04b103f",
+    "type": "feat",
+    "scope": "seo",
+    "label": "live sitemap, robots rules, edge-rendered meta and JSON-LD [PRM-651] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "607fc10",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "pick discount code products from the live Polar list [PRM-652] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "e6439de",
+    "type": "feat",
+    "scope": "seo",
+    "label": "Vietnamese keywords for crawlers, IndexNow pings, accurate lastmod [PRM-653] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "663bfe3",
+    "type": "feat",
+    "scope": "super-prompt",
+    "label": "own page per Korean lesson, decree 30 layout, ASCII tables",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "70790f9",
+    "type": "fix",
+    "scope": "super-prompt",
+    "label": "hash /sp/ asset links so sign-in never runs with stale scripts [PRM-620] [skip ci]",
+    "body": "Cloudflare serves these files with max-age=14400, so browsers paired the new login.js with an old\ncommon.js that had no sign-in labels, and the script stopped with a TypeError.\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "e972f19",
+    "type": "fix",
+    "scope": "super-prompt",
+    "label": "ask Google for the email scope on admin sign-in [PRM-620] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "dbbefa7",
+    "type": "fix",
+    "scope": "super-prompt",
+    "label": "Sync now reads Sheets directly, with per-source errors, retry and reset [PRM-623] [PRM-624] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "ad6cccb",
+    "type": "fix",
+    "scope": "super-prompt",
+    "label": "keep a single rent button in the price panel [PRM-632] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "18a8cbb",
+    "type": "fix",
+    "scope": "super-prompt",
+    "label": "say when Polar permissions stop the refund check [PRM-641] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "d8b1299",
+    "type": "fix",
+    "scope": "super-prompt",
+    "label": "each payment opens exactly one prompt for one hour [PRM-644] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "09d2ad1",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 039ccdc [PRM-613] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "0046337",
+    "type": "docs",
+    "scope": "status",
+    "label": "sign-out and forced SSO on /admin-only live [PRM-613] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "ee810c7",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt shell and old-admin grouping live [PRM-614] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "f478132",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt hourly rental UI live [PRM-617] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "4d1100e",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt sanitized sync and review queue live [PRM-618] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "32fb972",
+    "type": "docs",
+    "scope": "status",
+    "label": "own sign-in for /super-prompt-admin live [PRM-620] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "a3c9030",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt Sheet topics and delta sync live [PRM-621] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "dbfb284",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt Smart Dashboard live, Apps Script step pending [PRM-622] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "c762603",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt direct Sheet sync live [PRM-623] [PRM-624] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "96e01b8",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt card grid and Sync report live [PRM-625] [PRM-626] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "1525aa2",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt hourly rental on sale [PRM-626] [PRM-627] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "32545d5",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt direct one-hour checkout live [PRM-628] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "285b06c",
+    "type": "docs",
+    "scope": "status",
+    "label": "Super Prompt refunds, copy protection and Smart Report live [PRM-630] [PRM-631] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "4436c96",
+    "type": "docs",
+    "scope": "status",
+    "label": "single rent button live [PRM-632] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "515b2e5",
+    "type": "docs",
+    "scope": "status",
+    "label": "ASCII guide and rental list live [PRM-636] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "78560e3",
+    "type": "docs",
+    "scope": "status",
+    "label": "single-flow public page live [PRM-637] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "f8433a2",
+    "type": "docs",
+    "scope": "status",
+    "label": "Rental terms section live [PRM-638] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "0da4697",
+    "type": "docs",
+    "scope": "status",
+    "label": "buyer accounts live [PRM-643] [PRM-641] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "610e6a4",
+    "type": "docs",
+    "scope": "status",
+    "label": "prompt code section live [PRM-644] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "6216540",
+    "type": "docs",
+    "scope": "status",
+    "label": "one payment opens one prompt, live [PRM-645] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "dd3d696",
+    "type": "docs",
+    "scope": "status",
+    "label": "Korean course page live [PRM-646] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "3d564af",
+    "type": "docs",
+    "scope": "status",
+    "label": "refunds section live [PRM-647] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "14bd388",
+    "type": "docs",
+    "scope": "status",
+    "label": "Korean publish buttons live [PRM-648] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "c648ed5",
+    "type": "docs",
+    "scope": "status",
+    "label": "Korean Course button live [PRM-649] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "9477c9b",
+    "type": "docs",
+    "scope": "status",
+    "label": "admin preview live [PRM-650] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "63be55f",
+    "type": "docs",
+    "scope": "status",
+    "label": "technical SEO pushed, not deployed yet [PRM-651] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "0e7c46a",
+    "type": "docs",
+    "scope": "status",
+    "label": "technical SEO live [PRM-651] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "0591f3e",
+    "type": "docs",
+    "scope": "status",
+    "label": "prompt code product list live [PRM-652] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "fd567c3",
+    "type": "docs",
+    "scope": "status",
+    "label": "Vietnamese SEO keywords live [PRM-653] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "AGG",
+    "path": "site/",
+    "additions": 3763,
+    "deletions": 18,
+    "aggregated": true,
+    "fileCount": 37,
+    "binaryCount": 2
+   },
+   {
+    "status": "AGG",
+    "path": "migrations/",
+    "additions": 406,
+    "deletions": 0,
+    "aggregated": true,
+    "fileCount": 17,
+    "binaryCount": 0
+   },
+   {
+    "status": "AGG",
+    "path": "worker/",
+    "additions": 3598,
+    "deletions": 28,
+    "aggregated": true,
+    "fileCount": 17,
+    "binaryCount": 0
+   },
+   {
+    "status": "AGG",
+    "path": "tests/",
+    "additions": 2471,
+    "deletions": 4,
+    "aggregated": true,
+    "fileCount": 9,
+    "binaryCount": 0
+   },
+   {
+    "status": "AGG",
+    "path": "(gốc repo)/",
+    "additions": 15636,
+    "deletions": 4,
+    "aggregated": true,
+    "fileCount": 5,
+    "binaryCount": 0
+   },
+   {
+    "status": "AGG",
+    "path": "src/",
+    "additions": 213,
+    "deletions": 3,
+    "aggregated": true,
+    "fileCount": 4,
+    "binaryCount": 0
+   },
+   {
+    "status": "AGG",
+    "path": "gas/",
+    "additions": 152,
+    "deletions": 0,
+    "aggregated": true,
+    "fileCount": 2,
+    "binaryCount": 0
+   },
+   {
+    "status": "AGG",
+    "path": "scripts/",
+    "additions": 152,
+    "deletions": 1,
+    "aggregated": true,
+    "fileCount": 2,
+    "binaryCount": 0
+   },
+   {
+    "status": "AGG",
+    "path": "content/",
+    "additions": 31,
+    "deletions": 0,
+    "aggregated": true,
+    "fileCount": 1,
+    "binaryCount": 0
+   }
+  ],
+  "previousSha": "039ccdcfcb4b0332bf2e5772e45bdc8bca91f22a"
+ },
  {
   "id": "deploy-039ccdc",
   "version": "v2026.12.25.4+542.039ccdc",
@@ -22161,6 +22706,85 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-663bfe3",
+  "version": "v2026.12.25.5",
+  "releaseDate": "2026-12-25",
+  "titleVi": "Gateway — Super Prompt shell at root, old admin UIs under /admin-only/old-admin [PRM-614]",
+  "titleEn": "Gateway — Super Prompt shell at root, old admin UIs under /admin-only/old-admin [PRM-614]",
+  "changesVi": [
+   "Gateway — Super Prompt shell at root, old admin UIs under /admin-only/old-admin [PRM-614]",
+   "Super-prompt — three-column UI and hourly prompt rental with server-side countdown [PRM-617]",
+   "Super-prompt — sanitized Sheet sync, D1 prompt library, and review queue [PRM-618]",
+   "Super-prompt — own Google sign-in and session for /super-prompt-admin [PRM-620]",
+   "Super-prompt — Sheet topics, filters, and signed delta sync [PRM-621]",
+   "Super-prompt — Smart Dashboard and per-source signed sync through two Apps Scripts [PRM-622]",
+   "Super-prompt — admin card grid, Sync report page, gold lock and timer button [PRM-625] [PRM-626]",
+   "Super-prompt — one-hour rental in VND, one at a time, with the day's USD equivalent [PRM-626]",
+   "Super-prompt — activate rentals from the signed order.paid webhook, once per order [PRM-627]",
+   "Super-prompt — drop the time picker, rent one hour straight from the lock bar [PRM-628]",
+   "Super-prompt — refund revocation, copy protection with IP blocks, access admin, and Smart Report [PRM-630] [PRM-631]",
+   "Super-prompt — ASCII guide and rental list in the main pane [PRM-636]",
+   "Super-prompt — single-flow public page with filter pills and a card grid [PRM-637]",
+   "Super-prompt — separate Rental terms section, rent from each prompt [PRM-638]",
+   "Super-prompt — refund request page with a server-side terms check [PRM-641]",
+   "Super-prompt — buyer Google sign-in and account page with Polar order IDs [PRM-643]",
+   "Super-prompt — prompt code section, discount codes created and synced on Polar [PRM-644]",
+   "Super-prompt — blank prompt code is generated, with a hint in the field [PRM-644]",
+   "Korean — rent one Korean lesson at a time, synced from the sheet to D1 and Polar [PRM-646]",
+   "Super-prompt — refunds section, admins approve through Polar or reject with a reason [PRM-647]",
+   "Korean — publish and archive lessons from the admin page [PRM-648]",
+   "Super-prompt — Korean Course button next to the homepage timer [PRM-649]",
+   "Super-prompt — admin preview for Korean lessons and prompts [PRM-650]",
+   "SEO — live sitemap, robots rules, edge-rendered meta and JSON-LD [PRM-651]",
+   "Super-prompt — pick discount code products from the live Polar list [PRM-652]",
+   "SEO — Vietnamese keywords for crawlers, IndexNow pings, accurate lastmod [PRM-653]",
+   "Super-prompt — own page per Korean lesson, decree 30 layout, ASCII tables",
+   "Super-prompt — hash /sp/ asset links so sign-in never runs with stale scripts [PRM-620]",
+   "Super-prompt — ask Google for the email scope on admin sign-in [PRM-620]",
+   "Super-prompt — Sync now reads Sheets directly, with per-source errors, retry and reset [PRM-623] [PRM-624]",
+   "Super-prompt — keep a single rent button in the price panel [PRM-632]",
+   "Super-prompt — say when Polar permissions stop the refund check [PRM-641]",
+   "Super-prompt — each payment opens exactly one prompt for one hour [PRM-644]"
+  ],
+  "changesEn": [
+   "Gateway — Super Prompt shell at root, old admin UIs under /admin-only/old-admin [PRM-614]",
+   "Super-prompt — three-column UI and hourly prompt rental with server-side countdown [PRM-617]",
+   "Super-prompt — sanitized Sheet sync, D1 prompt library, and review queue [PRM-618]",
+   "Super-prompt — own Google sign-in and session for /super-prompt-admin [PRM-620]",
+   "Super-prompt — Sheet topics, filters, and signed delta sync [PRM-621]",
+   "Super-prompt — Smart Dashboard and per-source signed sync through two Apps Scripts [PRM-622]",
+   "Super-prompt — admin card grid, Sync report page, gold lock and timer button [PRM-625] [PRM-626]",
+   "Super-prompt — one-hour rental in VND, one at a time, with the day's USD equivalent [PRM-626]",
+   "Super-prompt — activate rentals from the signed order.paid webhook, once per order [PRM-627]",
+   "Super-prompt — drop the time picker, rent one hour straight from the lock bar [PRM-628]",
+   "Super-prompt — refund revocation, copy protection with IP blocks, access admin, and Smart Report [PRM-630] [PRM-631]",
+   "Super-prompt — ASCII guide and rental list in the main pane [PRM-636]",
+   "Super-prompt — single-flow public page with filter pills and a card grid [PRM-637]",
+   "Super-prompt — separate Rental terms section, rent from each prompt [PRM-638]",
+   "Super-prompt — refund request page with a server-side terms check [PRM-641]",
+   "Super-prompt — buyer Google sign-in and account page with Polar order IDs [PRM-643]",
+   "Super-prompt — prompt code section, discount codes created and synced on Polar [PRM-644]",
+   "Super-prompt — blank prompt code is generated, with a hint in the field [PRM-644]",
+   "Korean — rent one Korean lesson at a time, synced from the sheet to D1 and Polar [PRM-646]",
+   "Super-prompt — refunds section, admins approve through Polar or reject with a reason [PRM-647]",
+   "Korean — publish and archive lessons from the admin page [PRM-648]",
+   "Super-prompt — Korean Course button next to the homepage timer [PRM-649]",
+   "Super-prompt — admin preview for Korean lessons and prompts [PRM-650]",
+   "Seo — live sitemap, robots rules, edge-rendered meta and JSON-LD [PRM-651]",
+   "Super-prompt — pick discount code products from the live Polar list [PRM-652]",
+   "Seo — Vietnamese keywords for crawlers, IndexNow pings, accurate lastmod [PRM-653]",
+   "Super-prompt — own page per Korean lesson, decree 30 layout, ASCII tables",
+   "Super-prompt — hash /sp/ asset links so sign-in never runs with stale scripts [PRM-620]",
+   "Super-prompt — ask Google for the email scope on admin sign-in [PRM-620]",
+   "Super-prompt — Sync now reads Sheets directly, with per-source errors, retry and reset [PRM-623] [PRM-624]",
+   "Super-prompt — keep a single rent button in the price panel [PRM-632]",
+   "Super-prompt — say when Polar permissions stop the refund check [PRM-641]",
+   "Super-prompt — each payment opens exactly one prompt for one hour [PRM-644]"
+  ],
+  "sourceSha": "663bfe332c217ef5590fe66912f526e669114b3f",
+  "sourceShortSha": "663bfe3"
+ },
  {
   "id": "auto-039ccdc",
   "version": "v2026.12.25.4",
