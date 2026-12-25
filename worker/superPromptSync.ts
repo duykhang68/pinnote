@@ -211,7 +211,7 @@ interface Tally { inserted: number; updated: number; skipped: number; failed: nu
 interface Change { id: string; title: string; kind: 'new' | 'updated' }
 interface Written { tally: Tally; changes: Change[] }
 /** Lỗi có mã an toàn để ghi vào D1 và trả ra ngoài. */
-class SyncError extends Error {
+export class SyncError extends Error {
   readonly status: number;
   constructor(status: number, code: string) {
     super(code);
@@ -421,12 +421,21 @@ async function sheetsGet<T>(path: string, token: string): Promise<T> {
     throw new SyncError(424, 'invalid_json_or_html');
   }
 }
-async function readTab({ spreadsheetId, gid }: Place, token: string): Promise<unknown[][]> {
+async function readTab({ spreadsheetId, gid }: Pick<Place, 'spreadsheetId'> & { gid: number | string }, token: string, last = 'H'): Promise<unknown[][]> {
   const book = await sheetsGet<{ sheets?: Array<{ properties: { sheetId?: number; title: string } }> }>(`${spreadsheetId}?fields=sheets.properties(sheetId,title)`, token);
-  const tab = book.sheets?.find(({ properties }) => (properties.sheetId ?? 0) === gid);
+  const tab = book.sheets?.find(({ properties }) => (typeof gid === 'string' ? properties.title.trim() === gid : (properties.sheetId ?? 0) === gid));
   if (!tab) throw new SyncError(424, 'tab_missing');
-  const range = encodeURIComponent(`'${tab.properties.title.replace(/'/g, "''")}'!A1:H${MAX_HASHES}`);
+  const range = encodeURIComponent(`'${tab.properties.title.replace(/'/g, "''")}'!A1:${last}${MAX_HASHES}`);
   return (await sheetsGet<{ values?: unknown[][] }>(`${spreadsheetId}/values/${range}`, token)).values ?? [];
+}
+
+/** Đọc một tab khác theo tên, trong cùng bảng tính với tab code chung. */
+export async function readTabNamed(env: SyncEnv, title: string): Promise<unknown[][]> {
+  const places = placesOf(env);
+  if (!places || !syncReady(env)) throw new SyncError(503, 'missing_secret');
+  const token = await env.sheetsToken!().catch(() => null);
+  if (!token) throw new SyncError(424, 'google_login_failed');
+  return readTab({ spreadsheetId: places.general.spreadsheetId, gid: title }, token, 'Z');
 }
 
 async function syncSource(db: Database, id: SourceId, place: Place, token: string): Promise<Written & { total: number; pending: number }> {

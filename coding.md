@@ -51,6 +51,438 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [kho-a-tie-ng-ha-n-thue-tu-ng-ba-i-qua-polar-20261225-090317-6216540] Khóa tiếng Hàn: thuê từng bài qua Polar
+<!-- coding-task id=kho-a-tie-ng-ha-n-thue-tu-ng-ba-i-qua-polar-20261225-090317-6216540 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 09:03:17 GMT+7 (2026-12-25T02:03:17.935Z)
+- **HEAD lúc ghi:** `62165403e1992ffe44940719e551ad7f09a415df` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 21 file · +93 / −28 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Korean course: rent one lesson at a time through Polar
+- **VI:** Trang /korean-course, đồng bộ tab KOREAN COURSE sang D1 và Polar, mỗi lần trả tiền mở đúng một bài trong 1 giờ.
+- **EN:** The /korean-course page, KOREAN COURSE sync to D1 and Polar, and one payment opening one lesson for 1 hour.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 6 | 4 |
+| M | `package.json` | 1 | 1 |
+| M | `scripts/build-cloudflare-pages.mjs` | 2 | 2 |
+| M | `site/sitemap.xml` | 1 | 0 |
+| M | `site/sp/admin.js` | 2 | 2 |
+| M | `site/sp/common.js` | 46 | 0 |
+| M | `site/super-prompt-admin.html` | 2 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/gateway.ts` | 2 | 0 |
+| M | `worker/index.ts` | 3 | 2 |
+| M | `worker/superPrompt.ts` | 1 | 1 |
+| M | `worker/superPromptAdmin.ts` | 3 | 2 |
+| M | `worker/superPromptCodes.ts` | 7 | 6 |
+| M | `worker/superPromptSync.ts` | 13 | 4 |
+| A? | `migrations/0031_super_prompt_korean_lessons.sql` | binary | binary |
+| A? | `site/korean-course.html` | binary | binary |
+| A? | `site/sp/korean-admin.js` | binary | binary |
+| A? | `site/sp/korean.css` | binary | binary |
+| A? | `site/sp/korean.js` | binary | binary |
+| A? | `tests/koreanLessons.test.mjs` | binary | binary |
+| A? | `worker/koreanLessons.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index 874e331..2a7ded0 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-25T01:53:47.602Z
++Last Synced At: 2026-12-25T02:02:04.145Z
+ Sync Mode: MANUAL
+-Commit SHA: f1e8839b352f
++Commit SHA: 62165403e199
+ Scope: LOCAL + GLOBAL
+-Content Hash: 9a5c6cd630cad1b1
++Content Hash: 335737744e6c4ba2
+ 
+ ## ASCII Sitemap
+ 
+@@ -160,6 +160,8 @@ D1 tables (pinnotedb)
+   finpocket_transactions
+   guide_download_logs
+   internal_techblog_posts
++  korean_lesson_rentals
++  korean_lessons
+   manual_sync_usage
+   media_assets
+   monetization_events
+@@ -232,5 +234,5 @@ Repository scripts
+   super-prompt:sync = node scripts/super-prompt-sync.mjs
+   test:admin-only = node --test tests/adminOnly.test.mjs
+   test:license = node --test tests/vkeyLicense.test.mjs
+-  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs
++  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs
+ ```
+diff --git a/package.json b/package.json
+index bb8438e..8ceca98 100644
+--- a/package.json
++++ b/package.json
+@@ -28,7 +28,7 @@
+     "aiblog:deploy": "cd aiblog && node build.mjs && wrangler deploy",
+     "test:license": "node --test tests/vkeyLicense.test.mjs",
+     "test:admin-only": "node --test tests/adminOnly.test.mjs",
+-    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs",
++    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs",
+     "super-prompt:sync": "node scripts/super-prompt-sync.mjs"
+   },
+   "dependencies": {
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 36faca0..c3e8cca 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/codes.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/codes.js', 'korean-course.html', 'sp/korean.js', 'sp/korean.css', 'sp/korean-admin.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+@@ -249,7 +249,7 @@ if (BASE === ADMIN_BASE) {
+     `--outfile=${path.join(dist, 'site', 'sp', 'account-login.js')}`], { cwd: root, stdio: 'inherit' });
+   // Cloudflare bắt trình duyệt giữ file tĩnh 4 giờ. Gắn mã băm nội dung vào link để HTML mới
+   // không bao giờ chạy với JS hoặc CSS cũ.
+-  for (const name of ['site/index.html', 'site/rental-policy.html', 'site/refund-request.html', 'site/account.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
++  for (const name of ['site/index.html', 'site/rental-policy.html', 'site/refund-request.html', 'site/account.html', 'site/korean-course.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
+     const file = path.join(dist, name);
+     const page = readFileSync(file, 'utf8').replace(/"\/sp\/([\w.-]+\.(?:js|css))"/g, (_whole, asset) => {
+       const hash = createHash('sha256').update(readFileSync(path.join(dist, 'site', 'sp', asset))).digest('hex').slice(0, 12);
+diff --git a/site/sitemap.xml b/site/sitemap.xml
+index b41f06e..b1d3547 100644
+--- a/site/sitemap.xml
++++ b/site/sitemap.xml
+@@ -3,4 +3,5 @@
+   <url><loc>https://shday.app/</loc></url>
+   <url><loc>https://shday.app/rental-policy</loc></url>
+   <url><loc>https://shday.app/refund-request</loc></url>
++  <url><loc>https://shday.app/korean-course</loc></url>
+ </urlset>
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index be5905a..40488d0 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -3,7 +3,7 @@
+   const { t, el, plain, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
+-  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage', 'codes'];
++  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage', 'codes', 'korean'];
+   const SOURCES = ['ios', 'all_code'];
+   /** Chưa chọn chủ đề thì mỗi nhóm chỉ hiện vài thẻ, để thấy được mọi chủ đề trên một trang. */
+   const PER_GROUP = 6;
+@@ -332,7 +332,7 @@
+   // --- Khởi động ---
+   /** Mục có tệp riêng, tự giữ dữ liệu; chỉ vẽ khi đang mở. */
+   const panel = (name, view) => view({ render: () => { if (state.view === name) renderMain(); }, live: (text) => { $('live').textContent = text; } });
+-  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView), codes: panel('codes', window.SP.codesView) };
++  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView), codes: panel('codes', window.SP.codesView), korean: panel('korean', window.SP.koreanView) };
+   const bar = syncBar({ refresh, idle: () => !state.busy && !$('drawer').open, onChange: () => { if (state.view === 'stats') renderMain(); } });
+   for (const link of document.querySelectorAll('.tabs a')) {
+     if (VIEWS.includes(link.dataset.view)) link.addEventListener('click', (event) => {
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 34da5a2..fe80834 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -176,6 +176,52 @@ window.SP = (() => {
+     access: ['DRM & Access', 'DRM & Access'],
+     usage: ['Smart Report', 'Smart Report'],
+     codes: ['Prompt code', 'Prompt code'],
++    // Khóa tiếng Hàn
++    krBrand: ['Korean course', 'Khóa tiếng Hàn'],
++    krTitle: ['Korean course', 'Khóa tiếng Hàn'],
++    krLead: ['Rent one lesson at a time. Each payment opens only that lesson.', 'Thuê từng bài. Mỗi lần thanh toán chỉ mở đúng bài đó.'],
++    krView: ['View and rent', 'Xem và thuê'],
++    krRead: ['Read lesson', 'Đọc bài'],
++    krRent: ['Rent this lesson', 'Thuê bài này'],
++    krThis: ['Rent this lesson', 'Thuê bài này'],
++    krRule: ['The countdown starts when payment is confirmed. Read in this browser only. A refund ends access right away.', 'Đồng hồ chạy khi đã nhận thanh toán. Chỉ đọc được trên trình duyệt này. Hoàn tiền thì quyền xem kết thúc ngay.'],
++    krNone: ['No lessons are on sale yet.', 'Chưa có bài học nào mở bán.'],
++    krNotOnSale: ['This lesson is not on sale right now.', 'Bài này hiện chưa mở bán.'],
++    krExpired: ['Your time is up, so this lesson is locked again.', 'Đã hết giờ nên bài học đã khóa lại.'],
++    krRefunded: ['This rental was refunded, so access has ended.', 'Lượt thuê đã được hoàn tiền nên quyền xem đã kết thúc.'],
++    krReadOnly: ['Lessons are read-only. If you keep trying to copy, print, or capture them, access will be blocked.', 'Bài học chỉ để đọc. Nếu tiếp tục sao chép, in hoặc chụp màn hình, quyền xem sẽ bị chặn.'],
++    krBlocked: ['There were too many attempts to copy, print, or capture paid content. Access opens again at {t}.', 'Có quá nhiều lần sao chép, in hoặc chụp màn hình nội dung trả phí. Quyền truy cập mở lại lúc {t}.'],
++    korean: ['Korean', 'Tiếng Hàn'],
++    krAdminLead: ['Lessons come from the KOREAN COURSE tab. Set status to published there, then sync. Each lesson gets its own Polar product.', 'Bài học lấy từ tab KOREAN COURSE. Đổi cột status thành published ở đó rồi bấm đồng bộ. Mỗi bài có một sản phẩm Polar riêng.'],
++    krSync: ['Sync lessons', 'Đồng bộ bài học'],
++    krSynced: ['{n} of {m} lessons synced.', 'Đã đồng bộ {n} trên {m} bài.'],
++    krOpenPage: ['Open the public page', 'Mở trang công khai'],
++    krLesson: ['Lesson', 'Bài học'],
++    krSold: ['Rentals', 'Lượt thuê'],
++    krRentals: ['Recent rentals', 'Lượt thuê gần đây'],
++    krStarted: ['Started', 'Bắt đầu'],
++    krNoLessons: ['No lessons yet. Press Sync lessons.', 'Chưa có bài nào. Hãy bấm Đồng bộ bài học.'],
++    krNoRentals: ['No rentals yet.', 'Chưa có lượt thuê nào.'],
++    codeValueCol: ['Price', 'Giá'],
++    kr_draft: ['Draft', 'Bản nháp'],
++    kr_published: ['Published', 'Đang bán'],
++    kr_archived: ['Removed', 'Đã gỡ'],
++    kr_active: ['Active', 'Đang thuê'],
++    kr_expired: ['Ended', 'Đã hết giờ'],
++    kr_refunded: ['Refunded', 'Đã hoàn tiền'],
++    kr_pending: ['Waiting', 'Đang chờ'],
++    kerr_missing_polar_product_scope: ['The Polar token lacks products:write (missing_polar_product_scope), so the product was not created or changed.', 'Token Polar thiếu quyền products:write (missing_polar_product_scope) nên chưa tạo hoặc sửa được sản phẩm.'],
++    kerr_rate_unavailable: ['Could not get today\u2019s exchange rate. Try again later.', 'Chưa lấy được tỷ giá hôm nay. Hãy thử lại sau.'],
++    kerr_columns_missing: ['The tab is missing a required column.', 'Tab thiếu cột bắt buộc.'],
++    kerr_no_valid_rows: ['No row in the tab is valid.', 'Không có dòng nào trong tab hợp lệ.'],
++    kerr_bad_id: ['lesson_id is not valid.', 'lesson_id không hợp lệ.'],
++    kerr_bad_slug: ['slug must use lowercase letters, numbers, and hyphens.', 'slug chỉ gồm chữ thường không dấu, số và dấu gạch nối.'],
++    kerr_empty_content: ['The title or content is empty.', 'Thiếu tiêu đề hoặc nội dung.'],
++    kerr_bad_price: ['The price must be at least 20,000 VND.', 'Giá phải từ 20.000đ.'],
++    kerr_bad_hours: ['The rental time must be 1 to 24 hours.', 'Thời gian thuê phải từ 1 đến 24 giờ.'],
++    kerr_duplicate: ['The lesson_id or slug appears twice.', 'lesson_id hoặc slug bị trùng.'],
++    kerr_d1_error: ['Could not save this lesson.', 'Chưa lưu được bài này.'],
++    audit_korean_synced: ['Korean lessons synced', 'Đồng bộ bài tiếng Hàn'],
+     codesLead: ['Customers type the code in the Discount code box at Polar checkout, and Polar lowers the total. Use only letters and numbers.', 'Khách nhập mã vào ô Discount code ở trang thanh toán Polar và Polar tự giảm tiền. Mã chỉ gồm chữ và số.'],
+     codeNew: ['New code', 'Tạo mã'],
+     codeList: ['Codes', 'Danh sách mã'],
+diff --git a/site/super-prompt-admin.html b/site/super-prompt-admin.html
+index 664a76f..016b0b8 100644
+--- a/site/super-prompt-admin.html
++++ b/site/super-prompt-admin.html
+@@ -28,6 +28,7 @@
+       <a href="/super-prompt-admin?view=rules" data-view="rules" data-t="rules">Masking rules</a>
+       <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
+       <a href="/super-prompt-admin?view=codes" data-view="codes" data-t="codes">Prompt code</a>
++      <a href="/super-prompt-admin?view=korean" data-view="korean" data-t="korean">Korean</a>
+       <a href="/super-prompt-admin?view=access" data-view="access" data-t="access">DRM &amp; Access</a>
+       <a href="/super-prompt-admin?view=usage" data-view="usage" data-t="usage">Smart Report</a>
+       <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report">Sync report</a>
+@@ -68,6 +69,7 @@
+ <script src="/sp/access.js"></script>
+ <script src="/sp/usage.js"></script>
+ <script src="/sp/codes.js"></script>
++<script src="/sp/korean-admin.js"></script>
+ <script src="/sp/admin.js"></script>
+ </body>
+ </html>
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 2d163d2..1df4674 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-25T01:53:47.602Z",
++  "generatedAt": "2026-12-25T02:02:04.145Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "f1e8839b352f",
+-  "contentHash": "9a5c6cd630cad1b1"
++  "commitSha": "62165403e199",
++  "contentHash": "335737744e6c4ba2"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T01:53:47.602Z\nSync Mode: MANUAL\nCommit SHA: f1e8839b352f\nScope: LOCAL + GLOBAL\nContent Hash: 9a5c6cd630cad1b1\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T02:02:04.145Z\nSync Mode: MANUAL\nCommit SHA: 62165403e199\nScope: LOCAL + GLOBAL\nContent Hash: 335737744e6c4ba2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  korean_lesson_rentals\n  korean_lessons\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs\n```\n";
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 411e9c8..10b1052 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -18,6 +18,7 @@ import {
+   isAdminPath, isFromAdminArea, isOldAdminPage, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
+   stripAdminBase, toAdminCookie, toAdminUrl,
+ } from './adminOnly';
++import { isKoreanApi, koreanApi } from './koreanLessons';
+ import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
+ import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
+ import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
+@@ -356,6 +357,7 @@ export default {
+     if (pathname === TRACK_PATH) return trackUsage(request, env.PINNOTE_DB, url);
+     if (pathname === SYNC_PATH) return superPromptSync(request, env);
+     if (isSuperPromptApi(pathname)) return superPromptApi(request, { ...env, FIREBASE_PROJECT_ID: firebaseConfig.projectId }, url);
++    if (isKoreanApi(pathname)) return koreanApi(request, env, url);
+     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
+ 
+     const canonical = collapseAdminBase(pathname);
+diff --git a/worker/index.ts b/worker/index.ts
+index e340160..14c58e3 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -29,6 +29,7 @@
+  */
+ import firebaseConfig from '../firebase-applet-config.json';
+ import { superPromptOrderPaid } from './superPrompt';
++import { koreanOrderPaid, koreanRefund } from './koreanLessons';
+ import { superPromptRefund } from './superPromptDrm';
+ import { recordOrder } from './superPromptAccount';
+ import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+@@ -1448,7 +1449,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+   }
+   // Super Prompt hourly rental: activates the rental opened from shday.app/, never a PinNote plan.
+   if (db && eventType === 'order.paid' && !planId) {
+-    try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
++    try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data) || await koreanOrderPaid(db as unknown as Parameters<typeof koreanOrderPaid>[0], data); } catch { return dbFailed(); }
+   }
+   // Order book behind /account: checkout, order, buyer email (hashed) and status.
+   if (db && ['order.created', 'order.paid', 'order.refunded'].includes(eventType)) {
+@@ -1456,7 +1457,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+   }
+   let revoked = false;
+   if (db && (eventType === 'order.refunded' || eventType === 'refund.created' || eventType === 'refund.updated')) {
+-    try { revoked = await superPromptRefund(db as unknown as Parameters<typeof superPromptRefund>[0], eventType, data); } catch { return dbFailed(); }
++    try { revoked = await superPromptRefund(db as unknown as Parameters<typeof superPromptRefund>[0], eventType, data) || await koreanRefund(db as unknown as Parameters<typeof koreanRefund>[0], eventType, data); } catch { return dbFailed(); }
+   }
+   // Only reached after every D1 write above succeeded (or none was needed):
+   // now it is safe to record the event as processed.
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index e026e9e..a35ae6d 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -157,7 +157,7 @@ export interface Rate { vndPerUsd: number; at: number }
+ let rateCache: { at: number; rate: Rate } | null = null;
+ 
+ /** Tỷ giá trong ngày, chỉ để hiện số tương đương; tiền thu luôn là giá VND của Polar. Không có tỷ giá mới thì trả null, không đoán. */
+-async function loadRate(): Promise<Rate | null> {
++export async function loadRate(): Promise<Rate | null> {
+   if (rateCache && Date.now() - rateCache.at < 3 * 3_600_000) return rateCache.rate;
+   try {
+     const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000), cf: { cacheTtl: 10_800, cacheEverything: true } } as RequestInit);
+diff --git a/worker/superPromptAdmin.ts b/worker/superPromptAdmin.ts
+index 188d451..5236a4c 100644
+--- a/worker/superPromptAdmin.ts
++++ b/worker/superPromptAdmin.ts
+@@ -9,6 +9,7 @@
+  */
+ import { type Database, fail, json, nowSec } from './superPrompt.ts';
+ import { codesAdmin } from './superPromptCodes.ts';
++import { koreanAdmin } from './koreanLessons.ts';
+ import { accessAdmin } from './superPromptDrm.ts';
+ import { usageReport } from './superPromptUsage.ts';
+ import { type SyncEnv, resetSync, syncReady, triggerSync } from './superPromptSync.ts';
+@@ -191,7 +192,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+       if (route === '/rules') return await rules(db);
+       if (route === '/sync-report') return await syncReport(db, env);
+       if (route === '/usage') return await usageReport(db);
+-      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, {}, actor));
++      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, {}, actor)) ?? (await koreanAdmin(env, db, 'GET', route, actor));
+       if (access) return access;
+       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
+       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
+@@ -201,7 +202,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+     if (request.method === 'DELETE') return (await codesAdmin(env, db, 'DELETE', route, {}, actor)) ?? fail(405, 'METHOD_NOT_ALLOWED');
+     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
+-    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor));
++    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor)) ?? (await koreanAdmin(env, db, 'POST', route, actor));
+     if (access) return access;
+     if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
+     if (route === '/sync/reset') return await resetSync(db, body.sources);
+diff --git a/worker/superPromptCodes.ts b/worker/superPromptCodes.ts
+index 516f148..c05cb24 100644
+--- a/worker/superPromptCodes.ts
++++ b/worker/superPromptCodes.ts
+@@ -32,7 +32,7 @@ const COLUMNS = `id, code, kind, value, currency, product_id AS productId, max_r
+   polar_discount_id AS polarId, status, error, redemptions, created_at AS createdAt`;
+ 
+ /** `unsure`: không biết Polar đã làm hay chưa (mất mạng, quá giờ, lỗi 5xx). */
+-class PolarError extends Error {
++export class PolarError extends Error {
+   readonly unsure: boolean;
+   readonly detail: string;
+   constructor(code: string, unsure = false, detail = '') {
+@@ -42,7 +42,8 @@ class PolarError extends Error {
+   }
+ }
+ 
+-async function call(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<{ status: number; data: unknown }> {
++/** Gọi Polar bằng bản API đã ghim. 404 được trả về, lỗi khác được ném ra; scope là mã báo khi token thiếu quyền. */
++export async function polarCall(env: SuperPromptEnv, path: string, init: RequestInit = {}, scope = 'missing_polar_discount_scope'): Promise<{ status: number; data: unknown }> {
+   let res: Response;
+   let data: unknown;
+   try {
+@@ -54,7 +55,7 @@ async function call(env: SuperPromptEnv, path: string, init: RequestInit = {}):
+   }
+   if (res.ok || res.status === 404) return { status: res.status, data };
+   if (res.status === 401) throw new PolarError('polar_unauthorized');
+-  if (res.status === 403) throw new PolarError('missing_polar_discount_scope');
++  if (res.status === 403) throw new PolarError(scope);
+   if (res.status === 429) throw new PolarError('polar_unavailable');
+   if (res.status >= 500) throw new PolarError('polar_unavailable', true);
+   const detail = (data as { detail?: unknown } | null)?.detail;
+@@ -72,7 +73,7 @@ function refuse(error: unknown): Response {
+ async function discounts(env: SuperPromptEnv): Promise<Discount[]> {
+   const found: Discount[] = [];
+   for (let page = 1; page <= MAX_PAGES; page += 1) {
+-    const { status, data } = await call(env, `/v1/discounts/?${new URLSearchParams({ limit: '100', page: String(page) })}`);
++    const { status, data } = await polarCall(env, `/v1/discounts/?${new URLSearchParams({ limit: '100', page: String(page) })}`);
+     const body = data as { items?: Discount[]; pagination?: { max_page?: number } } | null;
+     if (status !== 200 || !Array.isArray(body?.items)) throw new PolarError('polar_unavailable', true);
+     found.push(...body.items);
+@@ -175,7 +176,7 @@ async function create(env: SuperPromptEnv, db: Database, input: Record<string, u
+ 
+   let made: Discount;
+   try {
+-    const { status, data } = await call(env, '/v1/discounts/', {
++    const { status, data } = await polarCall(env, '/v1/discounts/', {
+       method: 'POST',
+       body: JSON.stringify({
+         name: code, code, type, duration: 'once',
+@@ -204,7 +205,7 @@ async function disable(env: SuperPromptEnv, db: Database, id: string, actor: str
+   try {
+     const target = row.polarId ?? pick(await discounts(env), row)?.id;
+     // 404: đã bị xóa thẳng trên Polar.
+-    if (target) await call(env, `/v1/discounts/${encodeURIComponent(target)}`, { method: 'DELETE' });
++    if (target) await polarCall(env, `/v1/discounts/${encodeURIComponent(target)}`, { method: 'DELETE' });
+   } catch (error) {
+     return refuse(error);
+   }
+diff --git a/worker/superPromptSync.ts b/worker/superPromptSync.ts
+index 8f81b40..6c40589 100644
+--- a/worker/superPromptSync.ts
++++ b/worker/superPromptSync.ts
+@@ -211,7 +211,7 @@ interface Tally { inserted: number; updated: number; skipped: number; failed: nu
+ interface Change { id: string; title: string; kind: 'new' | 'updated' }
+ interface Written { tally: Tally; changes: Change[] }
+ /** Lỗi có mã an toàn để ghi vào D1 và trả ra ngoài. */
+-class SyncError extends Error {
++export class SyncError extends Error {
+   readonly status: number;
+   constructor(status: number, code: string) {
+     super(code);
+@@ -421,14 +421,23 @@ async function sheetsGet<T>(path: string, token: string): Promise<T> {
+     throw new SyncError(424, 'invalid_json_or_html');
+   }
+ }
+-async function readTab({ spreadsheetId, gid }: Place, token: string): Promise<unknown[][]> {
++async function readTab({ spreadsheetId, gid }: Pick<Place, 'spreadsheetId'> & { gid: number | string }, token: string, last = 'H'): Promise<unknown[][]> {
+   const book = await sheetsGet<{ sheets?: Array<{ properties: { sheetId?: number; title: string } }> }>(`${spreadsheetId}?fields=sheets.properties(sheetId,title)`, token);
+-  const tab = book.sheets?.find(({ properties }) => (properties.sheetId ?? 0) === gid);
++  const tab = book.sheets?.find(({ properties }) => (typeof gid === 'string' ? properties.title.trim() === gid : (properties.sheetId ?? 0) === gid));
+   if (!tab) throw new SyncError(424, 'tab_missing');
+-  const range = encodeURIComponent(`'${tab.properties.title.replace(/'/g, "''")}'!A1:H${MAX_HASHES}`);
++  const range = encodeURIComponent(`'${tab.properties.title.replace(/'/g, "''")}'!A1:${last}${MAX_HASHES}`);
+   return (await sheetsGet<{ values?: unknown[][] }>(`${spreadsheetId}/values/${range}`, token)).values ?? [];
+ }
+ 
++/** Đọc một tab khác theo tên, trong cùng bảng tính với tab code chung. */
++export async function readTabNamed(env: SyncEnv, title: string): Promise<unknown[][]> {
++  const places = placesOf(env);
++  if (!places || !syncReady(env)) throw new SyncError(503, 'missing_secret');
++  const token = await env.sheetsToken!().catch(() => null);
++  if (!token) throw new SyncError(424, 'google_login_failed');
++  return readTab({ spreadsheetId: places.general.spreadsheetId, gid: title }, token, 'Z');
++}
++
+ async function syncSource(db: Database, id: SourceId, place: Place, token: string): Promise<Written & { total: number; pending: number }> {
+   const values = await readTab(place, token);
+   if (id === 'dashboard') {
+````
+
 ## [super-prompt-mu-c-prompt-code-ma-gia-m-gia-o-ng--20261225-082023-0da4697] Super Prompt: mục Prompt code, mã giảm giá đồng bộ thật với Polar
 <!-- coding-task id=super-prompt-mu-c-prompt-code-ma-gia-m-gia-o-ng--20261225-082023-0da4697 -->
 

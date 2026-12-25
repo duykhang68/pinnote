@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Korean course | Super Prompt</title>
+<meta name="description" content="Korean lessons in Vietnamese. Rent one lesson for 1 hour. Each payment opens one lesson.">
+<link rel="canonical" href="https://shday.app/korean-course">
+<link rel="stylesheet" href="/sp/app.css">
+<link rel="stylesheet" href="/sp/home.css">
+<link rel="stylesheet" href="/sp/korean.css">
+</head>
+<body>
+<noscript><p class="empty">Korean lessons need JavaScript to open and show the countdown.</p></noscript>
+<div class="home" id="app">
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/korean-course" data-t="krBrand">Korean course</a>
+      <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
+      <a class="link push terms" href="/">Super Prompt</a>
+      <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+    </div>
+  </header>
+  <main class="flow wrap" id="home"></main>
+  <article class="reader wrap" id="reader" hidden></article>
+  <div class="mark" id="mark" aria-hidden="true" hidden></div>
+  <div class="shade" id="shade" hidden><p data-t="shaded">Hidden while this window is not in use.</p></div>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
+<script src="/sp/common.js"></script>
+<script src="/sp/guard.js"></script>
+<script src="/sp/beacon.js"></script>
+<script src="/sp/korean.js"></script>
+</body>
+</html>

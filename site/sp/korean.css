@@ -1,0 +1,17 @@
+/* Trang khóa tiếng Hàn: dùng khung của home.css, thẻ to hơn vì mỗi bài có giá riêng. Hai cột, điện thoại một cột. */
+.lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lessons .tile { height: 236px; padding: 20px; }
+.lessons .tile b { height: 48px; margin-top: 8px; font-size: 17px; line-height: 24px; }
+.lessons .tile .sum { display: -webkit-box; height: 66px; margin-top: 8px; font-size: 14px; line-height: 22px; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.lessons .tile .tag { align-items: center; gap: 8px; }
+.lessons .cost { font-weight: 600; font-variant-numeric: tabular-nums; }
+.flow > .lead { margin-top: 8px; color: var(--muted); }
+#home > .notice { margin: 20px 0 0; }
+.reader .lesson { white-space: normal; }
+.lesson h2 { margin-top: 28px; font-size: 20px; }
+.lesson h3 { margin-top: 20px; font-size: 17px; }
+.lesson p, .lesson ul, .lesson ol { margin-top: 12px; }
+.lesson ul, .lesson ol { padding-left: 24px; }
+.lesson ul { list-style: square; }
+.lesson li { padding: 4px 0; }
+@media (max-width: 620px) { .lessons { grid-template-columns: minmax(0, 1fr); } .lessons .tile { height: 248px; padding: 16px; } }

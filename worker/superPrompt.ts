@@ -157,7 +157,7 @@ export interface Rate { vndPerUsd: number; at: number }
 let rateCache: { at: number; rate: Rate } | null = null;
 
 /** Tỷ giá trong ngày, chỉ để hiện số tương đương; tiền thu luôn là giá VND của Polar. Không có tỷ giá mới thì trả null, không đoán. */
-async function loadRate(): Promise<Rate | null> {
+export async function loadRate(): Promise<Rate | null> {
   if (rateCache && Date.now() - rateCache.at < 3 * 3_600_000) return rateCache.rate;
   try {
     const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000), cf: { cacheTtl: 10_800, cacheEverything: true } } as RequestInit);

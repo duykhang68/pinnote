@@ -18,6 +18,7 @@ import {
   isAdminPath, isFromAdminArea, isOldAdminPage, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
   stripAdminBase, toAdminCookie, toAdminUrl,
 } from './adminOnly';
+import { isKoreanApi, koreanApi } from './koreanLessons';
 import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
 import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
 import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
@@ -356,6 +357,7 @@ export default {
     if (pathname === TRACK_PATH) return trackUsage(request, env.PINNOTE_DB, url);
     if (pathname === SYNC_PATH) return superPromptSync(request, env);
     if (isSuperPromptApi(pathname)) return superPromptApi(request, { ...env, FIREBASE_PROJECT_ID: firebaseConfig.projectId }, url);
+    if (isKoreanApi(pathname)) return koreanApi(request, env, url);
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
 
     const canonical = collapseAdminBase(pathname);

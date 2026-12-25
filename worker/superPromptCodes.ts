@@ -32,7 +32,7 @@ const COLUMNS = `id, code, kind, value, currency, product_id AS productId, max_r
   polar_discount_id AS polarId, status, error, redemptions, created_at AS createdAt`;
 
 /** `unsure`: không biết Polar đã làm hay chưa (mất mạng, quá giờ, lỗi 5xx). */
-class PolarError extends Error {
+export class PolarError extends Error {
   readonly unsure: boolean;
   readonly detail: string;
   constructor(code: string, unsure = false, detail = '') {
@@ -42,7 +42,8 @@ class PolarError extends Error {
   }
 }
 
-async function call(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<{ status: number; data: unknown }> {
+/** Gọi Polar bằng bản API đã ghim. 404 được trả về, lỗi khác được ném ra; scope là mã báo khi token thiếu quyền. */
+export async function polarCall(env: SuperPromptEnv, path: string, init: RequestInit = {}, scope = 'missing_polar_discount_scope'): Promise<{ status: number; data: unknown }> {
   let res: Response;
   let data: unknown;
   try {
@@ -54,7 +55,7 @@ async function call(env: SuperPromptEnv, path: string, init: RequestInit = {}): 
   }
   if (res.ok || res.status === 404) return { status: res.status, data };
   if (res.status === 401) throw new PolarError('polar_unauthorized');
-  if (res.status === 403) throw new PolarError('missing_polar_discount_scope');
+  if (res.status === 403) throw new PolarError(scope);
   if (res.status === 429) throw new PolarError('polar_unavailable');
   if (res.status >= 500) throw new PolarError('polar_unavailable', true);
   const detail = (data as { detail?: unknown } | null)?.detail;
@@ -72,7 +73,7 @@ function refuse(error: unknown): Response {
 async function discounts(env: SuperPromptEnv): Promise<Discount[]> {
   const found: Discount[] = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const { status, data } = await call(env, `/v1/discounts/?${new URLSearchParams({ limit: '100', page: String(page) })}`);
+    const { status, data } = await polarCall(env, `/v1/discounts/?${new URLSearchParams({ limit: '100', page: String(page) })}`);
     const body = data as { items?: Discount[]; pagination?: { max_page?: number } } | null;
     if (status !== 200 || !Array.isArray(body?.items)) throw new PolarError('polar_unavailable', true);
     found.push(...body.items);
@@ -175,7 +176,7 @@ async function create(env: SuperPromptEnv, db: Database, input: Record<string, u
 
   let made: Discount;
   try {
-    const { status, data } = await call(env, '/v1/discounts/', {
+    const { status, data } = await polarCall(env, '/v1/discounts/', {
       method: 'POST',
       body: JSON.stringify({
         name: code, code, type, duration: 'once',
@@ -204,7 +205,7 @@ async function disable(env: SuperPromptEnv, db: Database, id: string, actor: str
   try {
     const target = row.polarId ?? pick(await discounts(env), row)?.id;
     // 404: đã bị xóa thẳng trên Polar.
-    if (target) await call(env, `/v1/discounts/${encodeURIComponent(target)}`, { method: 'DELETE' });
+    if (target) await polarCall(env, `/v1/discounts/${encodeURIComponent(target)}`, { method: 'DELETE' });
   } catch (error) {
     return refuse(error);
   }

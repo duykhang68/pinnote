@@ -29,6 +29,7 @@
  */
 import firebaseConfig from '../firebase-applet-config.json';
 import { superPromptOrderPaid } from './superPrompt';
+import { koreanOrderPaid, koreanRefund } from './koreanLessons';
 import { superPromptRefund } from './superPromptDrm';
 import { recordOrder } from './superPromptAccount';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
@@ -1448,7 +1449,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
   }
   // Super Prompt hourly rental: activates the rental opened from shday.app/, never a PinNote plan.
   if (db && eventType === 'order.paid' && !planId) {
-    try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
+    try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data) || await koreanOrderPaid(db as unknown as Parameters<typeof koreanOrderPaid>[0], data); } catch { return dbFailed(); }
   }
   // Order book behind /account: checkout, order, buyer email (hashed) and status.
   if (db && ['order.created', 'order.paid', 'order.refunded'].includes(eventType)) {
@@ -1456,7 +1457,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
   }
   let revoked = false;
   if (db && (eventType === 'order.refunded' || eventType === 'refund.created' || eventType === 'refund.updated')) {
-    try { revoked = await superPromptRefund(db as unknown as Parameters<typeof superPromptRefund>[0], eventType, data); } catch { return dbFailed(); }
+    try { revoked = await superPromptRefund(db as unknown as Parameters<typeof superPromptRefund>[0], eventType, data) || await koreanRefund(db as unknown as Parameters<typeof koreanRefund>[0], eventType, data); } catch { return dbFailed(); }
   }
   // Only reached after every D1 write above succeeded (or none was needed):
   // now it is safe to record the event as processed.

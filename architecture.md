@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-25T01:53:47.602Z
+Last Synced At: 2026-12-25T02:03:18.698Z
 Sync Mode: MANUAL
-Commit SHA: f1e8839b352f
+Commit SHA: 62165403e199
 Scope: LOCAL + GLOBAL
-Content Hash: 9a5c6cd630cad1b1
+Content Hash: 335737744e6c4ba2
 
 ## ASCII Sitemap
 
@@ -160,6 +160,8 @@ D1 tables (pinnotedb)
   finpocket_transactions
   guide_download_logs
   internal_techblog_posts
+  korean_lesson_rentals
+  korean_lessons
   manual_sync_usage
   media_assets
   monetization_events
@@ -232,5 +234,5 @@ Repository scripts
   super-prompt:sync = node scripts/super-prompt-sync.mjs
   test:admin-only = node --test tests/adminOnly.test.mjs
   test:license = node --test tests/vkeyLicense.test.mjs
-  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs
+  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs
 ```
