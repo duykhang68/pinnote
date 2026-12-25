@@ -18,10 +18,15 @@ const SITEMAP = '/sitemap.xml';
 const ROWS = 12;
 /** Polar trả lời chậm hơn mức này thì trang chủ không chờ, và không ghi giá. */
 const PLAN_WAIT = 1500;
+/** Khóa IndexNow là mã công khai: máy tìm kiếm đọc nó ở `/<khóa>.txt` để biết đúng chủ trang gửi. */
+const INDEXNOW_KEY = '9617544d8b47fe58bd35742938763e05';
+const KEY_FILE = `/${INDEXNOW_KEY}.txt`;
+/** Giống LIST_TITLE trong site/sp/korean.js. */
+const COURSE_TITLE = 'Khóa học tiếng Hàn online theo từng bài | ShDay';
 const COURSE_URL = /^\/korean-course\/([^/]+)(\/?)$/;
 const LESSON_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const isSeoPath = (pathname: string): boolean => pathname === '/' || pathname === SITEMAP || pathname === COURSE || COURSE_URL.test(pathname);
+export const isSeoPath = (pathname: string): boolean => pathname === '/' || pathname === SITEMAP || pathname === KEY_FILE || pathname === COURSE || COURSE_URL.test(pathname);
 
 type Assets = { fetch(request: Request): Promise<Response> };
 type Env = SuperPromptEnv & { ASSETS: Assets };
@@ -75,6 +80,27 @@ async function sitemap(db: Database | undefined): Promise<Response> {
   }
 }
 
+// --- Báo bài mới ---
+
+/**
+ * IndexNow (Bing và các máy tìm kiếm cùng giao thức; Google không nhận): gửi địa chỉ của những bài vừa đổi từ `since`.
+ * Chạy ngầm sau khi trang quản trị đã có câu trả lời; lỗi chỉ ghi log. Bài nháp không bao giờ được gửi.
+ */
+export async function announce(db: Database | undefined, since: number): Promise<void> {
+  try {
+    if (!db) return;
+    const changed = (await db.prepare("SELECT slug FROM korean_lessons WHERE updated_at >= ? AND status <> 'draft' LIMIT 500").bind(since).all<{ slug: string }>()).results;
+    if (!changed.length) return;
+    const res = await fetch('https://api.indexnow.org/indexnow', {
+      method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ host: 'shday.app', key: INDEXNOW_KEY, keyLocation: ORIGIN + KEY_FILE, urlList: [ORIGIN + COURSE, ...changed.map(({ slug }) => `${ORIGIN}${COURSE}/${slug}`)] }),
+    });
+    if (!res.ok) throw new Error(`INDEXNOW_HTTP_${res.status}`);
+  } catch (error) {
+    console.error('[seo] announce', error instanceof Error ? error.message : 'error');
+  }
+}
+
 // --- Dựng trang ---
 
 interface Head { title: string; description: string; url: string; image: string; alt: string; type: string; graph?: unknown }
@@ -101,13 +127,32 @@ function withHead(html: string, head: Head): string {
 const withBoot = (html: string, value: unknown): string => put(html, '<script src="/sp/common.js', `<script type="application/json" id="boot">${data(value)}</script>\n<script src="/sp/common.js`);
 
 const provider = { '@type': 'Organization', name: 'ShDay', url: `${ORIGIN}/` };
-/** Khối "Common questions" ở site/index.html, nguyên văn. Google chỉ chấp nhận FAQPage khi chữ có thật trên trang. */
-export const FAQ: ReadonlyArray<readonly [string, string]> = [
-  ['What does one payment open?', 'The one prompt you choose, for 1 hour, in the browser you paid from. The countdown starts when payment is confirmed.'],
-  ['Can I get a refund?', 'Access opens as soon as you pay, so time already viewed is not refunded. We review a refund when a fault on our side stopped you from reading, or when you were charged twice.'],
-  ['Do I need an account?', 'No. You can read previews and rent without an account.'],
-  ['How often is the list updated?', 'In real time. A prompt appears here as soon as it is approved.'],
-];
+/**
+ * Chữ dựng sẵn trong HTML, [English, Tiếng Việt], giống hệt site/sp/common.js (có test). Google chỉ chấp nhận FAQPage
+ * khi câu hỏi và câu trả lời có thật trên trang.
+ */
+export const TEXT = {
+  homeTitle: ['Working prompts for AI coding', 'Kho prompt AI thực chiến cho lập trình'],
+  forRent: ['Prompts for rent', 'Prompt cho thuê'],
+  krTitle: ['Korean course', 'Khóa tiếng Hàn'],
+  krLead: ['Rent one lesson at a time. Each payment opens only that lesson.', 'Thuê từng bài. Mỗi lần thanh toán chỉ mở đúng bài đó.'],
+  krThis: ['Rent this lesson', 'Thuê bài này'],
+  preview: ['Preview', 'Xem trước'],
+  back: ['Back to the list', 'Về danh sách'],
+  faq: ['Common questions', 'Câu hỏi thường gặp'],
+  faq1: ['What does one payment open?', 'Một lần trả mở được gì?'],
+  faq1b: ['The one prompt you choose, for 1 hour, in the browser you paid from. The countdown starts when payment is confirmed.', 'Đúng một prompt bạn chọn, trong 1 giờ, trên trình duyệt đã thanh toán. Đồng hồ chạy khi đã nhận thanh toán.'],
+  faq2: ['Can I get a refund?', 'Có được hoàn tiền không?'],
+  faq2b: ['Access opens as soon as you pay, so time already viewed is not refunded. We review a refund when a fault on our side stopped you from reading, or when you were charged twice.', 'Quyền xem mở ngay khi trả tiền nên không hoàn tiền theo thời gian đã xem. Chúng tôi xét hoàn tiền khi lỗi từ phía hệ thống khiến bạn không đọc được, hoặc khi bạn bị trừ tiền hai lần.'],
+  faq3: ['Do I need an account?', 'Có cần tài khoản không?'],
+  faq3b: ['No. You can read previews and rent without an account.', 'Không. Bạn xem trước và thuê được mà không cần tài khoản.'],
+  faq4: ['How often is the list updated?', 'Danh sách cập nhật khi nào?'],
+  faq4b: ['In real time. A prompt appears here as soon as it is approved.', 'Theo thời gian thực. Prompt được duyệt là hiện ở đây ngay.'],
+} as const;
+type Lang = 'en' | 'vi';
+const say = (lang: Lang, key: keyof typeof TEXT): string => TEXT[key][lang === 'vi' ? 1 : 0];
+/** Nội dung là tiếng Việt, nên máy không nói rõ ngôn ngữ (Googlebot) nhận bản tiếng Việt. Người dùng vẫn theo trình duyệt. */
+const langOf = (request: Request): Lang => { const first = request.headers.get('accept-language')?.split(',')[0].trim(); return !first || /^(?:vi\b|\*)/i.test(first) ? 'vi' : 'en'; };
 
 async function plansSoon(env: Env): Promise<Plan[] | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -118,7 +163,7 @@ async function plansSoon(env: Env): Promise<Plan[] | null> {
   } finally { clearTimeout(timer); }
 }
 
-async function home(html: string, db: Database, env: Env): Promise<string> {
+async function home(html: string, lang: Lang, db: Database, env: Env): Promise<string> {
   const [library, prompts, plans] = await Promise.all([
     libraryOf(db),
     firstPrompts(db),
@@ -127,33 +172,39 @@ async function home(html: string, db: Database, env: Env): Promise<string> {
   const total = library?.total ?? 0;
   const plan = plans?.[0]?.currency === 'VND' ? plans[0] : null;
   const url = `${ORIGIN}/`;
-  const description = `Kho ${total} prompt thực chiến, cập nhật theo thời gian thực. ${plan ? `Thuê ${plan.hours} giờ giá ${vnd(plan.amount)}` : 'Thuê theo giờ'}, xem trước miễn phí, chính sách hoàn tiền rõ ràng.`;
+  const description = `Kho ${total} prompt AI thực chiến cho lập trình web, iOS và AI agent, cập nhật theo thời gian thực. ${plan ? `Thuê ${plan.hours} giờ giá ${vnd(plan.amount)}` : 'Thuê theo giờ'}, xem trước miễn phí, hoàn tiền rõ ràng.`;
   const app = {
     '@type': 'SoftwareApplication', '@id': `${url}#app`, name: 'Super Prompt', url, description, image: `${ORIGIN}/sp/og-home.png`, applicationCategory: 'DeveloperApplication', operatingSystem: 'Web', inLanguage: ['vi', 'en'], provider,
     ...(library?.updated ? { dateModified: iso(library.updated) } : {}),
     ...(plan ? { offers: { '@type': 'Offer', name: `${plan.hours} giờ, một prompt`, price: String(plan.amount), priceCurrency: plan.currency, availability: `https://schema.org/${total ? 'InStock' : 'OutOfStock'}`, url } } : {}),
   };
-  const faq = { '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: 'en', mainEntity: FAQ.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) };
+  const faq = { '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: lang, mainEntity: ([1, 2, 3, 4] as const).map((n) => ({ '@type': 'Question', name: say(lang, `faq${n}`), acceptedAnswer: { '@type': 'Answer', text: say(lang, `faq${n}b`) } })) };
   let out = withHead(html, {
-    title: `Super Prompt: kho prompt thực chiến${plan ? `, ${vnd(plan.amount)} / ${plan.hours} giờ` : ''}`, description, url, image: '/sp/og-home.png', alt: 'Super Prompt', type: 'website',
+    title: `Kho prompt AI thực chiến${plan ? `, ${vnd(plan.amount)} / ${plan.hours} giờ` : ''} | Super Prompt`, description, url, image: '/sp/og-home.png', alt: 'Super Prompt', type: 'website',
     graph: { '@context': 'https://schema.org', '@graph': [app, faq] },
   });
+  out = put(out, '<section id="guide"></section>', `<section id="guide"><h1>${say(lang, 'homeTitle')}</h1></section>`);
+  for (const key of ['faq', 'faq1', 'faq1b', 'faq2', 'faq2b', 'faq3', 'faq3b', 'faq4', 'faq4b'] as const) out = put(out, `data-t="${key}">${TEXT[key][0]}<`, `data-t="${key}">${say(lang, key)}<`);
   if (!prompts.length) return out;
-  const tiles = prompts.map((prompt) => `<div class="tile"><span class="kind">${esc(prompt.topicEn)}</span><b>${esc(prompt.title)}</b><span class="sum">${esc(prompt.summary)}</span></div>`);
-  out = put(out, '<section class="offer" id="offer"></section>', `<section class="offer" id="offer"><div class="offer-head"><h2>Prompts for rent</h2></div><div class="grid">${tiles.join('')}</div></section>`);
+  const tiles = prompts.map((prompt) => `<div class="tile"><span class="kind">${esc(lang === 'vi' ? prompt.topicVi : prompt.topicEn)}</span><b>${esc(prompt.title)}</b><span class="sum">${esc(prompt.summary)}</span></div>`);
+  out = put(out, '<section class="offer" id="offer"></section>', `<section class="offer" id="offer"><div class="offer-head"><h2>${say(lang, 'forRent')}</h2></div><div class="grid">${tiles.join('')}</div></section>`);
   return withBoot(out, { prompts, total, plans });
 }
 
 const labelOf = (lesson: Lesson): string => [lesson.topic, lesson.level].filter(Boolean).join(' · ');
-const hoursEn = (n: number): string => `${n} ${n === 1 ? 'hour' : 'hours'}`;
+const hours = (lang: Lang, n: number): string => (lang === 'vi' ? `${n} giờ` : `${n} ${n === 1 ? 'hour' : 'hours'}`);
 
-function course(html: string, lessons: Lesson[]): string {
-  const tiles = lessons.map((lesson) => `<a class="tile" href="${COURSE}/${esc(lesson.slug)}"><span class="kind">${esc(labelOf(lesson))}</span><b>${esc(lesson.title)}</b><span class="sum">${esc(lesson.summary)}</span><span class="tag"><span class="cost">${vnd(lesson.price)} / ${hoursEn(lesson.hours)}</span></span></a>`);
-  const out = put(html, '<main class="flow wrap" id="home"></main>', `<main class="flow wrap" id="home"><h1>Korean course</h1><p class="lead">Rent one lesson at a time. Each payment opens only that lesson.</p><div class="grid lessons">${tiles.join('')}</div></main>`);
+function course(html: string, lang: Lang, lessons: Lesson[]): string {
+  const url = ORIGIN + COURSE;
+  const cheapest = lessons.length ? lessons.reduce((low, lesson) => (lesson.price < low.price ? lesson : low)) : null;
+  const description = `${lessons.length ? `${lessons.length} bài` : 'Bài'} học tiếng Hàn giải thích bằng tiếng Việt, học bài nào thuê bài đó. Xem trước miễn phí${cheapest ? `, thuê ${cheapest.hours} giờ giá từ ${vnd(cheapest.price)} mỗi bài` : ''}.`;
+  const graph = { '@context': 'https://schema.org', '@type': 'ItemList', '@id': `${url}#list`, name: 'Khóa học tiếng Hàn online', url, numberOfItems: lessons.length, itemListElement: lessons.map((lesson, index) => ({ '@type': 'ListItem', position: index + 1, name: lesson.title, url: `${url}/${lesson.slug}` })) };
+  const tiles = lessons.map((lesson) => `<a class="tile" href="${COURSE}/${esc(lesson.slug)}"><span class="kind">${esc(labelOf(lesson))}</span><b>${esc(lesson.title)}</b><span class="sum">${esc(lesson.summary)}</span><span class="tag"><span class="cost">${vnd(lesson.price)} / ${hours(lang, lesson.hours)}</span></span></a>`);
+  const out = put(withHead(html, { title: COURSE_TITLE, description, url, image: '/sp/og-korean.png', alt: 'Khóa tiếng Hàn', type: 'website', graph }), '<main class="flow wrap" id="home"></main>', `<main class="flow wrap" id="home"><h1>${say(lang, 'krTitle')}</h1><p class="lead">${say(lang, 'krLead')}</p><div class="grid lessons">${tiles.join('')}</div></main>`);
   return withBoot(out, lessons.map(forPage));
 }
 
-function lessonPage(html: string, lesson: Lesson): string {
+function lessonPage(html: string, lang: Lang, lesson: Lesson): string {
   const url = `${ORIGIN}${COURSE}/${lesson.slug}`;
   const price = `Thuê ${lesson.hours} giờ giá ${vnd(lesson.price)}.`;
   const description = [short(lesson.summary || lesson.title, 158 - price.length), price].join(' ');
@@ -165,8 +216,8 @@ function lessonPage(html: string, lesson: Lesson): string {
   let out = withHead(html, { title: `${lesson.title} | Khóa tiếng Hàn`, description, url, image: '/sp/og-korean.png', alt: lesson.title, type: 'article', graph });
   out = put(out, '<main class="flow wrap" id="home"></main>', '<main class="flow wrap" id="home" hidden></main>');
   out = put(out, '<article class="reader wrap" id="reader" hidden></article>',
-    `<article class="reader wrap" id="reader"><a class="backlink" href="${COURSE}">← Back to the list</a><h1>${esc(lesson.title)}</h1><p class="lead">${esc(labelOf(lesson))}</p><h2>Preview</h2><p class="body">${esc(lesson.summary)}</p>`
-    + `<section class="buy"><h2>Rent this lesson</h2><div class="plans"><div class="plan"><b>${hoursEn(lesson.hours)}</b><span class="price">${vnd(lesson.price)}</span></div></div></section></article>`);
+    `<article class="reader wrap" id="reader"><a class="backlink" href="${COURSE}">← ${say(lang, 'back')}</a><h1>${esc(lesson.title)}</h1><p class="lead">${esc(labelOf(lesson))}</p><h2>${say(lang, 'preview')}</h2><p class="body">${esc(lesson.summary)}</p>`
+    + `<section class="buy"><h2>${say(lang, 'krThis')}</h2><div class="plans"><div class="plan"><b>${hours(lang, lesson.hours)}</b><span class="price">${vnd(lesson.price)}</span></div></div></section></article>`);
   return withBoot(out, [forPage(lesson)]);
 }
 
@@ -180,6 +231,7 @@ export async function seoPage(request: Request, env: Env, url: URL): Promise<Res
     const res = await sitemap(db);
     return reply(await res.text(), { status: res.status, headers: res.headers });
   }
+  if (pathname === KEY_FILE) return reply(INDEXNOW_KEY, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   const one = COURSE_URL.exec(pathname);
   if (one?.[2]) return new Response(null, { status: 308, headers: { location: `${COURSE}/${one[1]}${url.search}` } });
   const slug = one ? (LESSON_SLUG.test(one[1]) ? one[1] : '') : null;
@@ -187,26 +239,29 @@ export async function seoPage(request: Request, env: Env, url: URL): Promise<Res
   // Không chuyển tiếp If-None-Match: HTML này đổi theo D1, ETag của file tĩnh không còn đúng.
   const page = await env.ASSETS.fetch(new Request(new URL(pathname === '/' ? '/site/' : `/site${COURSE}`, url.origin)));
   if (!page.ok) return slug === null ? null : reply('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
-  const html = await page.text();
+  const plain = await page.text();
+  const lang = langOf(request);
   const headers = new Headers(page.headers);
   for (const name of ['etag', 'last-modified', 'content-length']) headers.delete(name);
   headers.set('content-type', 'text/html; charset=utf-8');
   headers.set('cache-control', 'public, max-age=0, must-revalidate');
+  headers.append('vary', 'Accept-Language');
   try {
     if (!db) throw new Error('NO_DATABASE');
-    if (pathname === '/') return reply(await home(html, db, env), { headers });
+    const html = put(plain, '<html lang="en">', `<html lang="${lang}">`);
+    if (pathname === '/') return reply(await home(html, lang, db, env), { headers });
     const lessons = await lessonsOf(db);
-    if (slug === null) return reply(course(html, lessons), { headers });
+    if (slug === null) return reply(course(html, lang, lessons), { headers });
     const lesson = lessons.find((item) => item.slug === slug);
-    if (lesson) return reply(lessonPage(html, lesson), { headers });
+    if (lesson) return reply(lessonPage(html, lang, lesson), { headers });
     // Bài nháp, bài đã gỡ và địa chỉ sai trả lời giống hệt nhau. Vẫn là trang khóa học, để người đang thuê bài vừa gỡ đọc hết giờ.
     headers.set('cache-control', 'no-store');
     headers.set('x-robots-tag', 'noindex');
-    return reply(course(html, lessons), { status: 404, headers });
+    return reply(course(html, lang, lessons), { status: 404, headers });
   } catch (error) {
     console.error('[seo]', pathname, error instanceof Error ? error.message : 'error');
     // Trang có sẵn từ trước vẫn mở được bằng file tĩnh. Trang của một bài thì báo lỗi tạm thời, không báo 404.
-    if (slug === null) return reply(html, { headers });
+    if (slug === null) return reply(plain, { headers });
     return reply('Unavailable', { status: 503, headers: { 'cache-control': 'no-store', 'retry-after': '300' } });
   }
 }

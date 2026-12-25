@@ -21,7 +21,7 @@ import {
 import { isKoreanApi, koreanApi } from './koreanLessons';
 import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
 import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
-import { isSeoPath, seoPage } from './seo';
+import { announce, isSeoPath, seoPage } from './seo';
 import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
 import { ADMIN_PAGE, adminActor, adminAuthApi, isAdminPagePath } from './superPromptAuth';
 import { TRACK_PATH, trackUsage } from './superPromptUsage';
@@ -210,13 +210,17 @@ const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
  * `/super-prompt-admin`: có đăng nhập và phiên riêng, không dùng phiên của `/admin-only`.
  * Chưa đăng nhập thì hiện màn đăng nhập ngay tại đây.
  */
-async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
+async function superPromptAdmin(request: Request, env: GatewayEnv, ctx: unknown, url: URL): Promise<Response> {
   const { pathname } = url;
   if (pathname.startsWith(`${ADMIN_PAGE}/auth/`)) return adminAuthApi(request, env.PINNOTE_DB, url, firebaseConfig.projectId);
   const actor = await adminActor(request, env.PINNOTE_DB);
   const signedIn = actor !== null;
   if (isSuperPromptAdminApi(pathname)) {
-    if (signedIn) return superPromptAdminApi(request, { ...env, sheetsToken: () => googleSheetsAccessToken(env as unknown as Parameters<typeof googleSheetsAccessToken>[0]) }, url, actor);
+    const since = nowSec();
+    const res = signedIn ? await superPromptAdminApi(request, { ...env, sheetsToken: () => googleSheetsAccessToken(env as unknown as Parameters<typeof googleSheetsAccessToken>[0]) }, url, actor) : null;
+    // Mở bán, gỡ hoặc đồng bộ bài tiếng Hàn xong thì báo máy tìm kiếm, chạy ngầm sau khi đã trả lời.
+    if (res?.ok && request.method === 'POST' && pathname.startsWith(`${ADMIN_PAGE}/api/korean/`)) (ctx as { waitUntil?(work: Promise<unknown>): void }).waitUntil?.(announce(env.PINNOTE_DB, since));
+    if (res) return res;
     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
@@ -354,7 +358,7 @@ export default {
     const toApex = apexRedirect(url);
     if (toApex) return toApex;
 
-    if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
+    if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, ctx, url);
     if (pathname === TRACK_PATH) return trackUsage(request, env.PINNOTE_DB, url);
     if (pathname === SYNC_PATH) return superPromptSync(request, env);
     if (isSuperPromptApi(pathname)) return superPromptApi(request, { ...env, FIREBASE_PROJECT_ID: firebaseConfig.projectId }, url);

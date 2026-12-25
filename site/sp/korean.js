@@ -85,7 +85,7 @@
   }
 
   /** Tiêu đề tab giống tiêu đề server ghi trong HTML. */
-  const name = () => { const lesson = lessonOf(state.slug); document.title = lesson ? `${lesson.title} | Khóa tiếng Hàn` : 'Korean course | Super Prompt'; };
+  const name = () => { const lesson = lessonOf(state.slug); document.title = lesson ? `${lesson.title} | Khóa tiếng Hàn` : 'Khóa học tiếng Hàn online theo từng bài | ShDay'; };
   let place = 0;
   async function select(slug, push = true) {
     if (slug && !state.slug) place = scrollY;

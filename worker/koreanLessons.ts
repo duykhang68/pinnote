@@ -280,13 +280,17 @@ async function productFor(env: SuperPromptEnv, lesson: Pick<Lesson, 'id' | 'titl
 
 /**
  * Ghi bài học. Đổi nội dung thì vẫn bán; đổi giá thì ngừng bán (`pending`) tới khi giá trên Polar khớp lại.
+ * `updated_at` chỉ đổi khi bài thật sự đổi, vì sitemap dùng nó làm lastmod.
  * Trạng thái: thao tác sau cùng thắng. Sheet không đổi cột status thì giữ lựa chọn trong trang quản trị.
  */
 const UPSERT = `INSERT INTO korean_lessons (lesson_id, slug, title, level, topic, summary_preview, content_markdown, duration_hours, price_vnd, drm_enabled, status, sheet_status, position, updated_at)
   VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ?13)
   ON CONFLICT (lesson_id) DO UPDATE SET slug = excluded.slug, title = excluded.title, level = excluded.level, topic = excluded.topic, summary_preview = excluded.summary_preview, content_markdown = excluded.content_markdown,
     duration_hours = excluded.duration_hours, sync_status = CASE WHEN korean_lessons.price_vnd = excluded.price_vnd THEN korean_lessons.sync_status ELSE 'pending' END, price_vnd = excluded.price_vnd,
-    drm_enabled = excluded.drm_enabled, status = CASE WHEN korean_lessons.sheet_status = excluded.sheet_status THEN korean_lessons.status ELSE excluded.status END, sheet_status = excluded.sheet_status, position = excluded.position, updated_at = excluded.updated_at`;
+    drm_enabled = excluded.drm_enabled, status = CASE WHEN korean_lessons.sheet_status = excluded.sheet_status THEN korean_lessons.status ELSE excluded.status END, sheet_status = excluded.sheet_status, position = excluded.position,
+    updated_at = CASE WHEN korean_lessons.slug = excluded.slug AND korean_lessons.title = excluded.title AND korean_lessons.level = excluded.level AND korean_lessons.topic = excluded.topic
+      AND korean_lessons.summary_preview = excluded.summary_preview AND korean_lessons.content_markdown = excluded.content_markdown AND korean_lessons.duration_hours = excluded.duration_hours
+      AND korean_lessons.price_vnd = excluded.price_vnd AND (korean_lessons.sheet_status = excluded.sheet_status OR korean_lessons.status = excluded.status) THEN korean_lessons.updated_at ELSE excluded.updated_at END`;
 
 async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string): Promise<Response> {
   let read;

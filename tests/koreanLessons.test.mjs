@@ -316,3 +316,13 @@ test('xem trước: chỉ quản trị viên đọc được bản nháp, trang 
   assert.equal((await read(1)).status, 404);
   assert.equal((await manage('/korean/lessons/KR-009')).status, 404);
 });
+
+test('đồng bộ lại không đổi updated_at của bài không đổi, để lastmod trong sitemap đúng', async (t) => {
+  const { manage, sheet, sqlite, pass, now } = await setup(t);
+  const times = () => sqlite.prepare('SELECT updated_at AS at FROM korean_lessons ORDER BY lesson_id').all().map(({ at }) => at);
+  const [before] = times();
+  pass(600);
+  sheet.rows[2] = line(2, { body: '# NOI-DUNG-MOI' });
+  await manage('/korean/sync', {});
+  assert.deepEqual(times(), [before, now()]);
+});

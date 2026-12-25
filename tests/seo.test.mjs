@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { TEXT, announce } from '../worker/seo.ts';
 
 // Chạy qua cổng thật với D1 trong bộ nhớ và đúng các file trong site/.
 const ORIGIN = 'https://shday.app';
@@ -30,8 +31,8 @@ async function setup(t, { polar = 50000 } = {}) {
   const env = { PINNOTE_DB: { prepare: (sql) => { if (mode.down) throw new Error('D1'); return statement(sql); } }, POLAR_ACCESS_TOKEN: 'x', POLAR_ENV: 'production',
     ASSETS: { fetch: async (request) => { const name = FILES[new URL(request.url).pathname]; return name ? new Response(site(name), { headers: { 'content-type': 'text/html; charset=utf-8', etag: '"tinh"', 'content-security-policy': "script-src 'self'" } }) : new Response('', { status: 404 }); } } };
   const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(`${bundle}\n//${Math.random()}`).toString('base64')}`);
-  const get = async (path, method = 'GET') => { const res = await worker.fetch(new Request(ORIGIN + path, { method }), env, {}); return { status: res.status, headers: res.headers, text: await res.text() }; };
-  return { get, mode, sqlite };
+  const get = async (path, method = 'GET', headers = {}) => { const res = await worker.fetch(new Request(ORIGIN + path, { method, headers }), env, {}); return { status: res.status, headers: res.headers, text: await res.text() }; };
+  return { get, mode, sqlite, env, worker };
 }
 const one = (html, pattern) => { const found = [...html.matchAll(pattern)]; assert.equal(found.length, 1, String(pattern)); return unescape(found[0][1]); };
 const headOf = (html) => ({
@@ -65,16 +66,23 @@ test('trang chủ: meta, giá, JSON-LD khớp dữ liệu thật; FAQ có thật
   const { status, headers, text } = await get('/');
   const { title, description, canonical, og, ld } = headOf(text);
   assert.deepEqual([status, canonical, og['og:url'], og['og:title'], og['og:description']], [200, `${ORIGIN}/`, `${ORIGIN}/`, title, description]);
-  assert.match(title, /prompt thực chiến, 50\.000 VND \/ 1 giờ/);
-  assert.match(description, /^Kho 1 prompt thực chiến, cập nhật theo thời gian thực\. Thuê 1 giờ giá 50\.000 VND, .*hoàn tiền rõ ràng\.$/);
+  assert.equal(title, 'Kho prompt AI thực chiến, 50.000 VND / 1 giờ | Super Prompt');
+  assert.match(text, /<html lang="vi">[\s\S]*<h1>Kho prompt AI thực chiến cho lập trình<\/h1>/);
+  assert.match(description, /^Kho 1 prompt AI thực chiến cho lập trình .* Thuê 1 giờ giá 50\.000 VND, .*hoàn tiền rõ ràng\.$/);
   assert.deepEqual([headers.get('etag'), headers.get('content-security-policy')], [null, "script-src 'self'"]);
   const [app, faq] = ld['@graph'];
   assert.deepEqual([app['@type'], app.offers['@type'], app.offers.price, app.offers.priceCurrency, faq['@type'], faq.mainEntity.length], ['SoftwareApplication', 'Offer', '50000', 'VND', 'FAQPage', 4]);
-  const words = site('sp/common.js');
-  for (const { name, acceptedAnswer } of faq.mainEntity) for (const line of [name, acceptedAnswer.text]) {
-    assert.ok(text.includes(`>${line}</`), line);
-    assert.match(words, new RegExp(`\\['${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}', '[^']+'\\]`));
+  // Người dùng trình duyệt tiếng Anh vẫn nhận bản tiếng Anh. FAQ trong JSON-LD luôn cùng chữ với trang.
+  const english = await get('/', 'GET', { 'accept-language': 'en-US,en;q=0.9,vi;q=0.8' });
+  assert.match(english.text, /<html lang="en">[\s\S]*<h1>Working prompts for AI coding<\/h1>/);
+  assert.equal(english.headers.get('vary'), 'Accept-Language');
+  for (const [page, first] of [[text, 'Một lần trả mở được gì?'], [english.text, 'What does one payment open?']]) {
+    const { mainEntity } = headOf(page).ld['@graph'][1];
+    assert.equal(mainEntity[0].name, first);
+    for (const { name, acceptedAnswer } of mainEntity) for (const line of [name, acceptedAnswer.text]) assert.ok(page.includes(`>${line}</`), line);
   }
+  const words = site('sp/common.js');
+  for (const [key, [en, vi]] of Object.entries(TEXT)) assert.ok(words.includes(`    ${key}: ['${en}', '${vi}'],`), key);
   assert.ok(text.includes('<b>Prompt &lt;A&gt; $&amp; &quot;x&quot;</b>') && !text.includes('Chờ duyệt') && !text.includes(SECRET));
   const boot = JSON.parse(text.match(/<script type="application\/json" id="boot">(.*?)<\/script>/s)[1]);
   assert.deepEqual([boot.total, boot.prompts.map(({ id }) => id), boot.plans[0].amount], [1, ['a'], 50000]);
@@ -99,6 +107,10 @@ test('trang bài học: Course, Offer 200000 VND, xem trước có trong HTML, k
   assert.ok(!text.includes(SECRET) && !text.includes('<img') && !text.includes('Tóm tắt nháp'));
   assert.equal((await get('/korean-course/bai-1', 'HEAD')).text, '');
   const list = await get('/korean-course');
+  const listHead = headOf(list.text);
+  assert.deepEqual([listHead.title, listHead.canonical, listHead.ld.itemListElement.map((item) => item.url)], ['Khóa học tiếng Hàn online theo từng bài | ShDay', `${ORIGIN}/korean-course`, [url]]);
+  assert.match(listHead.description, /^1 bài học tiếng Hàn .* 200\.000 VND mỗi bài\.$/);
+  assert.ok(site('sp/korean.js').includes(`'${listHead.title}'`));
   assert.ok(list.status === 200 && list.text.includes('href="/korean-course/bai-1"') && !list.text.includes('bai-2') && !list.text.includes(SECRET));
 });
 
@@ -116,4 +128,19 @@ test('robots.txt đúng luật và trỏ tới sitemap', () => {
   for (const path of ['/', '/korean-course', '/korean-course/*', '/rental-terms', '/assets/*']) assert.ok(lines.includes(`Allow: ${path}`), path);
   assert.deepEqual(lines.filter((line) => line.startsWith('Disallow')).map((line) => line.slice(10)), ['/api/', '/account', '/super-prompt-admin', '/admin-*', '/orangev2']);
   assert.equal(lines.at(-1), `Sitemap: ${ORIGIN}/sitemap.xml`);
+});
+
+test('IndexNow: chỉ gửi bài vừa đổi, không gửi bài nháp; lỗi mạng không ném ra ngoài; khóa đọc được ở gốc', async (t) => {
+  const { get, env } = await setup(t);
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (input, init) => { sent.push([String(input), JSON.parse(init.body)]); return new Response(null, { status: 202 }); });
+  await announce(env.PINNOTE_DB, 1_800_000_000);
+  assert.equal(sent.length, 0);
+  await announce(env.PINNOTE_DB, 1_796_000_000);
+  const [[to, body]] = sent;
+  assert.deepEqual([to, body.host, body.urlList], ['https://api.indexnow.org/indexnow', 'shday.app', [`${ORIGIN}/korean-course`, `${ORIGIN}/korean-course/bai-3`]]);
+  const file = await get(new URL(body.keyLocation).pathname);
+  assert.deepEqual([file.status, file.text], [200, body.key]);
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('mang'); });
+  await announce(env.PINNOTE_DB, 1);
 });

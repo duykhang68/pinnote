@@ -19,6 +19,7 @@ html { scrollbar-gutter: stable; }
 .flow { padding-top: 32px; padding-bottom: 80px; }
 .flow h1 { font-size: 26px; line-height: 1.25; }
 .flow h2 { font-size: 22px; line-height: 1.3; }
+#guide h2 { margin-top: 16px; font-size: 18px; }
 #guide > .notice { margin: 0 0 28px; }
 /* Hướng dẫn ASCII: ngang trên màn rộng, dọc trên màn hẹp. */
 .art { margin: 16px 0 0; padding: 20px; overflow-x: auto; border: 1px solid var(--line); background: var(--side); font: 13px/1.35 "JetBrains Mono", var(--mono); font-variant-numeric: tabular-nums; }

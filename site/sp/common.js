@@ -24,6 +24,7 @@ window.SP = (() => {
     view: ['Read', 'Đọc'],
     passNote: ['This payment opens only this prompt for 1 hour.', 'Lần thanh toán này chỉ mở đúng prompt này trong 1 giờ.'],
     fullTerms: ['Read the full terms', 'Xem đầy đủ điều khoản'],
+    homeTitle: ['Working prompts for AI coding', 'Kho prompt AI thực chiến cho lập trình'],
     faq: ['Common questions', 'Câu hỏi thường gặp'],
     faq1: ['What does one payment open?', 'Một lần trả mở được gì?'],
     faq1b: ['The one prompt you choose, for 1 hour, in the browser you paid from. The countdown starts when payment is confirmed.', 'Đúng một prompt bạn chọn, trong 1 giờ, trên trình duyệt đã thanh toán. Đồng hồ chạy khi đã nhận thanh toán.'],
@@ -595,7 +596,8 @@ window.SP = (() => {
     planHelp: ['Plans come from Polar. Add the metadata app = super-prompt and rental_hours = 1 to a one-time product to list it here.', 'Gói lấy từ Polar. Thêm metadata app = super-prompt và rental_hours = 1 vào sản phẩm trả một lần để gói hiện ở đây.'],
   };
   const store = { get: () => { try { return localStorage.getItem('sp_lang'); } catch { return null; } }, set: (v) => { try { localStorage.setItem('sp_lang', v); } catch { /* bị chặn thì chỉ đổi trong trang này */ } } };
-  let lang = store.get() || (/^vi\b/i.test(navigator.language || '') ? 'vi' : 'en');
+  // Server đã chọn tiếng Việt (worker/seo.ts) thì theo server, để Googlebot thấy đúng ngôn ngữ của nội dung.
+  let lang = store.get() || (document.documentElement.lang === 'vi' || /^vi\b/i.test(navigator.language || '') ? 'vi' : 'en');
   if (lang !== 'vi') lang = 'en';
 
   // Thiếu chữ thì trả về mã, không ném lỗi: một nhãn sai không được làm hỏng cả trang.

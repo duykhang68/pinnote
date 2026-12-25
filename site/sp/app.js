@@ -214,7 +214,7 @@
 
   /** Phần 1: hướng dẫn, chỉ để đọc. */
   function guidePart() {
-    return [el('h1', {}, t('guide')), ...window.SP.flow([1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]))];
+    return [el('h1', {}, t('homeTitle')), el('h2', {}, t('guide')), ...window.SP.flow([1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]))];
   }
 
   /** Phần 2: lưới thẻ mọi prompt theo bộ lọc đang chọn. */
