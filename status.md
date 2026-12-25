@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 07:29 +07:00 | PRM-638 | Super Prompt: mục Rental terms riêng không có nút thuê, thuê trong từng prompt | SUCCESS — live bằng wrangler (Pages 0c8e76ab), 68/68 test | `1f982bc` | Claude Code |
 | 2026-12-25 07:25 +07:00 | PRM-637 | Super Prompt: trang công khai bỏ 3 cột, chuyển sang thanh lọc ngang và lưới thẻ | SUCCESS — live bằng wrangler (Pages 32a5aa9e), 67/67 test | `fef6bf3` | Claude Code |
 | 2026-12-25 07:16 +07:00 | PRM-636 | Super Prompt: khung phải gồm hướng dẫn ASCII và danh sách prompt cho thuê | SUCCESS — live bằng wrangler (Pages fd04eda0), 67/67 test | `d4816ab` | Claude Code |
 | 2026-12-25 07:02 +07:00 | PRM-632 | Super Prompt: chỉ còn một nút Rent 1h ở khối giá | SUCCESS — live bằng wrangler (Pages f4feb519), 66/66 test | `ad6cccb` | Claude Code |
