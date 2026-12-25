@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 07:16 +07:00 | PRM-636 | Super Prompt: khung phải gồm hướng dẫn ASCII và danh sách prompt cho thuê | SUCCESS — live bằng wrangler (Pages fd04eda0), 67/67 test | `d4816ab` | Claude Code |
 | 2026-12-25 07:02 +07:00 | PRM-632 | Super Prompt: chỉ còn một nút Rent 1h ở khối giá | SUCCESS — live bằng wrangler (Pages f4feb519), 66/66 test | `ad6cccb` | Claude Code |
 | 2026-12-25 06:57 +07:00 | PRM-630, PRM-631 | Super Prompt: điều khoản và webhook hoàn tiền, chống sao chép, chặn IP, DRM & Access, Smart Report | SUCCESS — live bằng wrangler (Pages 932abee2), D1 migration 0025 và 0026, 66/66 test; chưa có đơn thật để thử hoàn tiền | `32dc136` | Claude Code |
 | 2026-12-25 06:44 +07:00 | PRM-628 | Super Prompt: bỏ Choose time, nút Rent 1h mở thẳng thanh toán Polar, server cố định 1 giờ | SUCCESS — live bằng wrangler (Pages ea349148), 59/59 test | `2c29041` | Claude Code |
