@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 09:38 +07:00 | PRM-649 | Super Prompt: nút Korean Course cạnh đồng hồ trên trang chủ | SUCCESS — live bằng wrangler (Pages ecbde798), 110/110 test; /korean-course chưa có bài mở bán | `1366367` | Claude Code |
 | 2026-12-25 09:22 +07:00 | PRM-648 | Khóa tiếng Hàn: nút Mở bán và Gỡ trong trang quản trị | PARTIAL — live bằng wrangler (Pages ecef52d9), D1 migration 0033, 109/109 test; chờ chủ dự án bấm Mở bán lần đầu trên live | `4a94f3e` | Claude Code |
 | 2026-12-25 09:08 +07:00 | PRM-647 | Super Prompt: mục Hoàn tiền trong trang quản trị, duyệt qua Polar hoặc từ chối kèm lý do | PARTIAL — live bằng wrangler (Pages a457c112), D1 migration 0032, 86/86 test; chưa hoàn tiền thật lần nào | `9a1ba9b` | Claude Code |
 | 2026-12-25 09:05 +07:00 | PRM-646 | Khóa tiếng Hàn: thuê từng bài 200.000đ/1 giờ, /korean-course | PARTIAL — live bằng wrangler (Pages 40f32247), D1 migration 0031, 99/99 test, 2 sản phẩm Polar; chờ chủ dự án đổi status thành published, bấm Đồng bộ và cấp products:write cho bài mới | `9122610` | Claude Code |
