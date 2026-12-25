@@ -99,17 +99,22 @@ function newToken(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Gọi Polar; ném lỗi khi thiếu cấu hình hoặc phản hồi không phải 2xx. */
-export async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
+/** Gọi Polar và trả nguyên phản hồi; ném lỗi khi thiếu cấu hình hoặc mất mạng. */
+export async function polarFetch(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Response> {
   const token = env.POLAR_ACCESS_TOKEN?.trim();
   if (!token) throw new Error('POLAR_NOT_CONFIGURED');
   const production = env.POLAR_ENV?.trim().toLowerCase() === 'production';
   const base = (env.POLAR_API_BASE_URL?.trim() || (production ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')).replace(/\/+$/, '');
-  const res = await fetch(`${base}${path}`, {
+  return fetch(`${base}${path}`, {
     ...init,
-    headers: { authorization: `Bearer ${token}`, accept: 'application/json', 'content-type': 'application/json' },
+    headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${token}`, accept: 'application/json', 'content-type': 'application/json' },
     signal: AbortSignal.timeout(8000),
   });
+}
+
+/** Như trên, nhưng ném lỗi khi phản hồi không phải 2xx. */
+export async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
+  const res = await polarFetch(env, path, init);
   if (!res.ok) throw new Error(`POLAR_HTTP_${res.status}`);
   return (await res.json()) as Record<string, unknown>;
 }
@@ -130,7 +135,7 @@ export function planFromProduct(product: Record<string, unknown>): Plan | null {
 
 let planCache: { at: number; plans: Plan[] } | null = null;
 
-async function loadPlans(env: SuperPromptEnv): Promise<Plan[]> {
+export async function loadPlans(env: SuperPromptEnv): Promise<Plan[]> {
   if (planCache && Date.now() - planCache.at < 60_000) return planCache.plans;
   const query = new URLSearchParams({ is_archived: 'false', limit: '100', 'metadata[app]': 'super-prompt' });
   const data = await polar(env, `/v1/products/?${query}`);

@@ -8,6 +8,7 @@
  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
  */
 import { type Database, fail, json, nowSec } from './superPrompt.ts';
+import { codesAdmin } from './superPromptCodes.ts';
 import { accessAdmin } from './superPromptDrm.ts';
 import { usageReport } from './superPromptUsage.ts';
 import { type SyncEnv, resetSync, syncReady, triggerSync } from './superPromptSync.ts';
@@ -190,16 +191,17 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
       if (route === '/rules') return await rules(db);
       if (route === '/sync-report') return await syncReport(db, env);
       if (route === '/usage') return await usageReport(db);
-      const access = await accessAdmin(db, 'GET', route, {}, actor);
+      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, {}, actor));
       if (access) return access;
       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
     }
-    if (request.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED');
+    if (request.method !== 'POST' && request.method !== 'DELETE') return fail(405, 'METHOD_NOT_ALLOWED');
     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
+    if (request.method === 'DELETE') return (await codesAdmin(env, db, 'DELETE', route, {}, actor)) ?? fail(405, 'METHOD_NOT_ALLOWED');
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
-    const access = await accessAdmin(db, 'POST', route, body, actor);
+    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor));
     if (access) return access;
     if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
     if (route === '/sync/reset') return await resetSync(db, body.sources);

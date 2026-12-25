@@ -51,6 +51,876 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-mu-c-prompt-code-ma-gia-m-gia-o-ng--20261225-082023-0da4697] Super Prompt: mục Prompt code, mã giảm giá đồng bộ thật với Polar
+<!-- coding-task id=super-prompt-mu-c-prompt-code-ma-gia-m-gia-o-ng--20261225-082023-0da4697 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 08:20:23 GMT+7 (2026-12-25T01:20:23.745Z)
+- **HEAD lúc ghi:** `0da46976bfda4282c78e077c3ae30bb12cefd600` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 15 file · +597 / −23 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: Prompt code section with discount codes synced to Polar
+- **VI:** Tạo, đối chiếu và tắt mã giảm giá trên Polar Discounts từ /super-prompt-admin; chỉ báo Đã đồng bộ khi Polar trả mã.
+- **EN:** Create, reconcile and turn off Polar discount codes from /super-prompt-admin; Synced only shows once Polar confirms.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 5 | 4 |
+| A | `migrations/0029_super_prompt_codes.sql` | 22 | 0 |
+| M | `package.json` | 1 | 1 |
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| M | `site/sp/admin-common.js` | 1 | 1 |
+| M | `site/sp/admin.css` | 9 | 0 |
+| M | `site/sp/admin.js` | 2 | 2 |
+| A | `site/sp/codes.js` | 91 | 0 |
+| M | `site/sp/common.js` | 51 | 2 |
+| M | `site/super-prompt-admin.html` | 2 | 0 |
+| A | `tests/superPromptCodes.test.mjs` | 179 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/superPrompt.ts` | 10 | 5 |
+| M | `worker/superPromptAdmin.ts` | 5 | 3 |
+| A | `worker/superPromptCodes.ts` | 214 | 0 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index 778c980..eabc9f3 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-25T01:11:02.392Z
++Last Synced At: 2026-12-25T01:19:01.726Z
+ Sync Mode: MANUAL
+-Commit SHA: 18a8cbb0eaaf
++Commit SHA: 0da46976bfda
+ Scope: LOCAL + GLOBAL
+-Content Hash: 3de319b9af4b50a6
++Content Hash: 9a5c6cd630cad1b1
+ 
+ ## ASCII Sitemap
+ 
+@@ -186,6 +186,7 @@ D1 tables (pinnotedb)
+   stat_resets
+   super_prompt_admin_sessions
+   super_prompt_admins
++  super_prompt_codes
+   super_prompt_orders
+   super_prompt_user_sessions
+   system_architecture_sync
+@@ -231,5 +232,5 @@ Repository scripts
+   super-prompt:sync = node scripts/super-prompt-sync.mjs
+   test:admin-only = node --test tests/adminOnly.test.mjs
+   test:license = node --test tests/vkeyLicense.test.mjs
+-  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs
++  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs
+ ```
+diff --git a/migrations/0029_super_prompt_codes.sql b/migrations/0029_super_prompt_codes.sql
+new file mode 100644
+index 0000000..4bc1de3
+--- /dev/null
++++ b/migrations/0029_super_prompt_codes.sql
+@@ -0,0 +1,22 @@
++-- Mã giảm giá của Super Prompt. Chỉ thêm bảng. Polar giữ mã thật; bảng này nối mã với polar_discount_id.
++-- value: percentage là basis points (10% = 1000); fixed là số tiền theo đơn vị nhỏ nhất của currency.
++CREATE TABLE IF NOT EXISTS super_prompt_codes (
++  id TEXT PRIMARY KEY,
++  code TEXT NOT NULL,
++  kind TEXT NOT NULL CHECK (kind IN ('percentage', 'fixed')),
++  value INTEGER NOT NULL CHECK (value > 0),
++  currency TEXT NOT NULL,
++  product_id TEXT,
++  max_redemptions INTEGER,
++  starts_at INTEGER,
++  ends_at INTEGER,
++  polar_discount_id TEXT UNIQUE,
++  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'synced', 'error', 'disabled')),
++  error TEXT,
++  redemptions INTEGER NOT NULL DEFAULT 0,
++  created_at INTEGER NOT NULL,
++  updated_at INTEGER NOT NULL,
++  CHECK (status <> 'synced' OR polar_discount_id IS NOT NULL)
++);
++-- Mã đã tắt thì được tạo lại; mã còn dùng thì chỉ có một.
++CREATE UNIQUE INDEX IF NOT EXISTS idx_super_prompt_codes_live ON super_prompt_codes (code) WHERE status <> 'disabled';
+diff --git a/package.json b/package.json
+index 1344121..bb8438e 100644
+--- a/package.json
++++ b/package.json
+@@ -28,7 +28,7 @@
+     "aiblog:deploy": "cd aiblog && node build.mjs && wrangler deploy",
+     "test:license": "node --test tests/vkeyLicense.test.mjs",
+     "test:admin-only": "node --test tests/adminOnly.test.mjs",
+-    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs",
++    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs",
+     "super-prompt:sync": "node scripts/super-prompt-sync.mjs"
+   },
+   "dependencies": {
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 34ff030..36faca0 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/codes.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+diff --git a/site/sp/admin-common.js b/site/sp/admin-common.js
+index a7e537e..7a2b9a2 100644
+--- a/site/sp/admin-common.js
++++ b/site/sp/admin-common.js
+@@ -3,7 +3,7 @@
+   const { t, el, api, clock } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   /** Hết phiên giữa chừng thì tải lại: server sẽ hiện màn đăng nhập. */
+-  const admin = (path, body) => api(path, body, '/super-prompt-admin/api').catch((error) => {
++  const admin = (path, body, method) => api(path, body, '/super-prompt-admin/api', method).catch((error) => {
+     if (error.status === 401) location.reload();
+     throw error;
+   });
+diff --git a/site/sp/admin.css b/site/sp/admin.css
+index 1c4012b..82bb973 100644
+--- a/site/sp/admin.css
++++ b/site/sp/admin.css
+@@ -176,3 +176,12 @@ section + section { margin-top: 32px; }
+ .table .path { display: inline-block; max-width: 420px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+ .figure b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ @media (max-width: 760px) { .settings { grid-template-columns: minmax(0, 1fr); } .board .blank { padding: 32px 0; } }
++
++/* Prompt code. */
++.settings.codes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
++.settings.codes .btn { grid-column: 1 / -1; justify-self: start; width: auto; padding: 0 16px; }
++.settings.codes .upper { text-transform: uppercase; }
++.settings.codes input, .settings.codes select { height: 42px; font-variant-numeric: tabular-nums; }
++#codePays { min-height: 24px; font-variant-numeric: tabular-nums; }
++.code-note { min-height: 72px; }
++@media (max-width: 760px) { .settings.codes { grid-template-columns: minmax(0, 1fr); } }
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index eadb9cf..be5905a 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -3,7 +3,7 @@
+   const { t, el, plain, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
+-  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage'];
++  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage', 'codes'];
+   const SOURCES = ['ios', 'all_code'];
+   /** Chưa chọn chủ đề thì mỗi nhóm chỉ hiện vài thẻ, để thấy được mọi chủ đề trên một trang. */
+   const PER_GROUP = 6;
+@@ -332,7 +332,7 @@
+   // --- Khởi động ---
+   /** Mục có tệp riêng, tự giữ dữ liệu; chỉ vẽ khi đang mở. */
+   const panel = (name, view) => view({ render: () => { if (state.view === name) renderMain(); }, live: (text) => { $('live').textContent = text; } });
+-  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView) };
++  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView), codes: panel('codes', window.SP.codesView) };
+   const bar = syncBar({ refresh, idle: () => !state.busy && !$('drawer').open, onChange: () => { if (state.view === 'stats') renderMain(); } });
+   for (const link of document.querySelectorAll('.tabs a')) {
+     if (VIEWS.includes(link.dataset.view)) link.addEventListener('click', (event) => {
+diff --git a/site/sp/codes.js b/site/sp/codes.js
+new file mode 100644
+index 0000000..4de1006
+--- /dev/null
++++ b/site/sp/codes.js
+@@ -0,0 +1,91 @@
++/* Mục Prompt code: tạo, đối chiếu và tắt mã giảm giá trên Polar. "Đã đồng bộ" chỉ hiện khi server vừa thấy mã trên Polar. */
++window.SP.codesView = ({ render, live }) => {
++  const { t, el, admin, clock, number, money, table } = window.SP;
++  const EMPTY = { code: '', type: 'percentage', value: '', limit: '', ends: '', scope: 'product' };
++  const state = { data: null, failed: false, busy: false, note: null, form: { ...EMPTY } };
++  const known = new Set(['missing_polar_discount_scope', 'polar_unauthorized', 'polar_not_configured', 'polar_unavailable', 'polar_rejected', 'duplicate_code', 'not_created', 'missing_on_polar',
++    'changed_on_polar', 'still_on_polar', 'no_plan', 'code_busy', 'bad_code', 'bad_value', 'amount_too_high', 'bad_limit', 'bad_dates']);
++  const why = (code, detail = '') => (known.has(code) ? t(`cerr_${code}`, { d: detail }) : t('saveFail'));
++  const blank = (key) => el('p', { class: 'blank' }, t(key));
++
++  async function load() {
++    try { state.data = await admin('/prompt-codes'); state.failed = false; } catch { state.failed = true; }
++    render();
++  }
++  async function act(run, done) {
++    if (state.busy) return;
++    state.busy = true;
++    state.note = null;
++    render();
++    try { await run(); state.note = { ok: true, text: done }; } catch (error) { state.note = { ok: false, text: why(error.message, error.data?.detail) }; }
++    live(state.note.text);
++    await load();
++    state.busy = false;
++    render();
++  }
++
++  const whole = (text) => (/^\d+$/.test(text) ? Number(text) : NaN);
++  /** Số tiền khách còn phải trả, để người tạo thấy ngay trước khi bấm. Polar mới là nơi tính thật. */
++  function pays() {
++    const { plan } = state.data;
++    const value = whole(state.form.value);
++    if (!plan || !(value >= 1)) return '';
++    const left = state.form.type === 'percentage' ? plan.amount - Math.round((plan.amount * value) / 100) : plan.amount - value;
++    return left < 0 || (left === 0 && state.form.type === 'fixed') ? '' : t('codePays', { a: money(left, plan.currency), b: money(plan.amount, plan.currency) });
++  }
++  function submit(event) {
++    event.preventDefault();
++    const { code, type, value, limit, ends, scope } = state.form;
++    const name = code.trim().toUpperCase();
++    void act(async () => {
++      await admin('/prompt-codes', { code: name, type, value: whole(value), scope, maxRedemptions: limit === '' ? null : whole(limit) || 0,
++        // Hết ngày đã chọn theo giờ của máy đang dùng.
++        endsAt: ends ? Math.floor(new Date(`${ends}T23:59:59`).getTime() / 1000) : null });
++      state.form = { ...EMPTY, type, scope };
++    }, t('codeMade', { c: name }));
++  }
++  function form() {
++    const { form: values, data: { plan } } = state;
++    const preview = el('p', { class: 'lead', id: 'codePays' }, pays());
++    const field = (label, control) => el('label', { class: 'field' }, el('span', {}, label), control);
++    const input = (name, props) => el('input', { id: `code-${name}`, autocomplete: 'off', value: values[name], ...props, oninput: (event) => { values[name] = event.target.value; preview.textContent = pays(); } });
++    const select = (name, options) => el('select', { id: `code-${name}`, onchange: (event) => { values[name] = event.target.value; render(); } }, ...options.map(([value, label]) => el('option', { value, selected: values[name] === value }, label)));
++    return [el('form', { class: 'settings codes', onsubmit: submit },
++      field(t('codeCol'), input('code', { class: 'upper', required: true, minlength: 3, maxlength: 32, pattern: '[A-Za-z0-9]{3,32}', title: t('cerr_bad_code'), spellcheck: 'false' })),
++      field(t('codeType'), select('type', [['percentage', t('codePercent')], ['fixed', t('codeAmount', { c: plan?.currency ?? '' })]])),
++      field(t('codeValue'), input('value', { type: 'number', required: true, min: 1, step: 1, max: values.type === 'percentage' ? 100 : (plan?.amount ?? 2) - 1 })),
++      field(t('codeLimit'), input('limit', { type: 'number', min: 1, step: 1 })),
++      field(t('codeEnds'), input('ends', { type: 'date' })),
++      field(t('codeScope'), select('scope', [['product', plan?.name ?? ''], ['organization', t('codeAll')]])),
++      el('button', { class: 'btn', disabled: state.busy || !plan }, t('codeCreate'))), preview];
++  }
++
++  const STATUS = { synced: [' on', 'codeSynced'], disabled: ['', 'codeDisabled'], error: [' bad', 'codeError'], pending: [' warn', 'codePending'] };
++  function line(row) {
++    const [dot, label] = STATUS[row.status];
++    const copy = () => navigator.clipboard.writeText(row.code).then(() => t('codeCopied', { c: row.code }), () => t('saveFail')).then((text) => live(text));
++    const off = () => { if (window.confirm(t('codeOffSure', { c: row.code }))) void act(() => admin(`/prompt-codes/${row.id}`, {}, 'DELETE'), t('codeGone', { c: row.code })); };
++    return [el('b', {}, row.code), t(row.kind === 'percentage' ? 'codePercent' : 'codeAmountShort'), row.kind === 'percentage' ? `${number(row.value / 100)}%` : money(row.value, row.currency),
++      `${number(row.redemptions)} / ${row.maxRedemptions === null ? '∞' : number(row.maxRedemptions)}`, row.endsAt === null ? t('codeNever') : clock(row.endsAt),
++      el('span', { title: row.polarId ?? '' }, row.polarId ? `${row.polarId.slice(0, 8)}…` : '–'),
++      el('span', { class: 'tag', title: row.error ? why(row.error) : '' }, el('i', { class: `dot${dot}` }), t(label)),
++      el('span', { class: 'acts' }, el('button', { type: 'button', class: 'link', 'aria-label': `${t('codeCopy')}: ${row.code}`, onclick: copy }, t('codeCopy')),
++        el('button', { type: 'button', class: 'link', disabled: state.busy || row.status === 'disabled' || row.status === 'pending', 'aria-label': `${t('codeOff')}: ${row.code}`, onclick: off }, t('codeOff')))];
++  }
++
++  function view() {
++    const { data } = state;
++    if (!data) return [blank(state.failed ? 'loadFail' : 'loading')];
++    // Dòng báo luôn giữ chỗ, nên hiện hay ẩn cũng không đẩy bảng đi.
++    const note = state.note ?? (data.polarError ? { ok: false, text: why(data.polarError) } : null);
++    const broken = data.codes.filter((row) => row.status === 'error' && row.error !== data.polarError);
++    return [
++      el('h2', {}, t('codeNew')), el('p', { class: 'lead' }, t('codesLead')), ...form(),
++      el('div', { class: 'code-note' }, note ? el('p', { class: `notice${note.ok ? '' : ' warn'}`, role: 'status' }, note.text) : null),
++      el('h2', {}, t('codeList')),
++      data.codes.length ? table([t('codeCol'), t('codeType'), t('codeValue'), t('codeUsed'), t('codeExpiry'), 'Polar ID', t('colStatus'), t('colAction')], data.codes.map(line)) : blank('noCodes'),
++      ...broken.map((row) => el('p', { class: 'lead' }, `${row.code}: ${why(row.error)}`)),
++    ];
++  }
++  return { load, view };
++};
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 52048b0..696cf84 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -174,6 +174,53 @@ window.SP = (() => {
+     // Trang quản trị
+     access: ['DRM & Access', 'DRM & Access'],
+     usage: ['Smart Report', 'Smart Report'],
++    codes: ['Prompt code', 'Prompt code'],
++    codesLead: ['Customers type the code in the Discount code box at Polar checkout, and Polar lowers the total. Use only letters and numbers.', 'Khách nhập mã vào ô Discount code ở trang thanh toán Polar và Polar tự giảm tiền. Mã chỉ gồm chữ và số.'],
++    codeNew: ['New code', 'Tạo mã'],
++    codeList: ['Codes', 'Danh sách mã'],
++    codeCol: ['Code', 'Mã'],
++    codeType: ['Type', 'Loại'],
++    codeValue: ['Discount', 'Mức giảm'],
++    codePercent: ['Percent (%)', 'Phần trăm (%)'],
++    codeAmount: ['Amount ({c})', 'Số tiền ({c})'],
++    codeAmountShort: ['Amount', 'Số tiền'],
++    codeLimit: ['Maximum uses', 'Giới hạn lượt dùng'],
++    codeEnds: ['Expires after', 'Hết hạn sau ngày'],
++    codeScope: ['Applies to', 'Áp dụng cho'],
++    codeAll: ['All products in the Polar account', 'Mọi sản phẩm trong tài khoản Polar'],
++    codeCreate: ['Create & Sync to Polar', 'Tạo & Đồng bộ Polar'],
++    codePays: ['Customer pays {a} instead of {b}.', 'Khách trả {a} thay vì {b}.'],
++    codeUsed: ['Used / Limit', 'Đã dùng / Giới hạn'],
++    codeExpiry: ['Expires', 'Hết hạn'],
++    codeNever: ['Never', 'Không hết hạn'],
++    codeSynced: ['Synced', 'Đã đồng bộ'],
++    codeDisabled: ['Disabled', 'Đã tắt'],
++    codeError: ['Error', 'Lỗi'],
++    codePending: ['Creating', 'Đang tạo'],
++    codeCopy: ['Copy', 'Sao chép'],
++    codeOff: ['Turn off', 'Tắt'],
++    codeOffSure: ['Turn off {c}? Customers can no longer use it. You can create the same code again later.', 'Tắt mã {c}? Khách sẽ không dùng được nữa. Sau này vẫn tạo lại được mã này.'],
++    codeCopied: ['{c} copied.', 'Đã sao chép {c}.'],
++    codeMade: ['{c} is on Polar and ready to use.', '{c} đã có trên Polar và dùng được.'],
++    codeGone: ['{c} was removed from Polar.', 'Đã xóa {c} trên Polar.'],
++    noCodes: ['No codes yet.', 'Chưa có mã nào.'],
++    cerr_missing_polar_discount_scope: ['The Polar token lacks discounts:read or discounts:write (missing_polar_discount_scope). Nothing was changed.', 'Token Polar thiếu quyền discounts:read hoặc discounts:write (missing_polar_discount_scope). Chưa có gì thay đổi.'],
++    cerr_polar_unauthorized: ['Polar did not accept the token. Replace POLAR_ACCESS_TOKEN.', 'Polar không nhận token. Hãy thay POLAR_ACCESS_TOKEN.'],
++    cerr_polar_not_configured: ['POLAR_ACCESS_TOKEN is not set.', 'Chưa đặt POLAR_ACCESS_TOKEN.'],
++    cerr_polar_unavailable: ['Polar did not confirm this. Reload to check the current state.', 'Polar chưa xác nhận. Hãy tải lại trang để xem trạng thái thật.'],
++    cerr_polar_rejected: ['Polar rejected the code: {d}', 'Polar từ chối mã này: {d}'],
++    cerr_duplicate_code: ['This code already exists. Choose another one.', 'Mã này đã có. Hãy chọn mã khác.'],
++    cerr_not_created: ['Polar does not have this code. Turn it off, then create it again.', 'Polar không có mã này. Hãy tắt rồi tạo lại.'],
++    cerr_missing_on_polar: ['This code was deleted on Polar. Customers cannot use it.', 'Mã đã bị xóa trên Polar. Khách không dùng được.'],
++    cerr_changed_on_polar: ['This code was changed on Polar and no longer matches.', 'Mã đã bị sửa trên Polar nên không còn khớp.'],
++    cerr_still_on_polar: ['This code is still active on Polar. Turn it off again.', 'Mã vẫn còn trên Polar. Hãy tắt lại.'],
++    cerr_no_plan: ['No 1 hour product is on sale on Polar.', 'Polar chưa có sản phẩm 1 giờ đang bán.'],
++    cerr_code_busy: ['This code is still being created. Try again in a minute.', 'Mã đang được tạo. Hãy thử lại sau một phút.'],
++    cerr_bad_code: ['Use 3 to 32 letters or numbers. Polar does not accept - or _.', 'Dùng 3 đến 32 chữ hoặc số. Polar không nhận dấu - và _.'],
++    cerr_bad_value: ['Enter a whole number. Percent goes from 1 to 100.', 'Nhập số nguyên. Phần trăm từ 1 đến 100.'],
++    cerr_amount_too_high: ['The amount must be lower than the product price.', 'Số tiền giảm phải nhỏ hơn giá sản phẩm.'],
++    cerr_bad_limit: ['Maximum uses must be a whole number from 1.', 'Giới hạn lượt dùng phải là số nguyên từ 1.'],
++    cerr_bad_dates: ['The expiry date must be in the future.', 'Ngày hết hạn phải ở tương lai.'],
+     last24: ['Last 24 hours', '24 giờ qua'],
+     cancel: ['Cancel', 'Hủy'],
+     findButton: ['Find', 'Tìm'],
+@@ -228,6 +275,8 @@ window.SP = (() => {
+     audit_ip_blocked: ['IP blocked', 'Chặn IP'],
+     audit_ip_unblocked: ['IP unblocked', 'Gỡ cấm IP'],
+     audit_account_deleted: ['Account deleted', 'Xóa tài khoản'],
++    audit_code_created: ['Discount code created', 'Tạo mã giảm giá'],
++    audit_code_disabled: ['Discount code turned off', 'Tắt mã giảm giá'],
+     audit_settings_changed: ['Limits changed', 'Đổi ngưỡng chặn'],
+     audit_refund_revoked: ['Refund ended a rental', 'Hoàn tiền, thu hồi lượt thuê'],
+     audit_refund_waiting: ['Refund in progress', 'Hoàn tiền đang xử lý'],
+@@ -466,10 +515,10 @@ window.SP = (() => {
+     return [art('across', across), art('down', down), el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
+   }
+ 
+-  async function api(path, body, base = '/api/super-prompt') {
++  async function api(path, body, base = '/api/super-prompt', method = 'POST') {
+     const res = await fetch(`${base}${path}`, body === undefined
+       ? { cache: 'no-store' }
+-      : { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
++      : { method, cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+     const data = await res.json().catch(() => null);
+     if (!res.ok || !data?.ok) throw Object.assign(new Error(data?.error || 'NETWORK'), { status: res.status, data });
+     return data;
+diff --git a/site/super-prompt-admin.html b/site/super-prompt-admin.html
+index e523cae..664a76f 100644
+--- a/site/super-prompt-admin.html
++++ b/site/super-prompt-admin.html
+@@ -27,6 +27,7 @@
+       <a href="/super-prompt-admin?view=stats" data-view="stats" data-t="stats">Smart Dashboard</a>
+       <a href="/super-prompt-admin?view=rules" data-view="rules" data-t="rules">Masking rules</a>
+       <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
++      <a href="/super-prompt-admin?view=codes" data-view="codes" data-t="codes">Prompt code</a>
+       <a href="/super-prompt-admin?view=access" data-view="access" data-t="access">DRM &amp; Access</a>
+       <a href="/super-prompt-admin?view=usage" data-view="usage" data-t="usage">Smart Report</a>
+       <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report">Sync report</a>
+@@ -66,6 +67,7 @@
+ <script src="/sp/admin-common.js"></script>
+ <script src="/sp/access.js"></script>
+ <script src="/sp/usage.js"></script>
++<script src="/sp/codes.js"></script>
+ <script src="/sp/admin.js"></script>
+ </body>
+ </html>
+diff --git a/tests/superPromptCodes.test.mjs b/tests/superPromptCodes.test.mjs
+new file mode 100644
+index 0000000..cc379c3
+--- /dev/null
++++ b/tests/superPromptCodes.test.mjs
+@@ -0,0 +1,179 @@
++import assert from 'node:assert/strict';
++import { createHash, randomBytes, randomUUID } from 'node:crypto';
++import { readFileSync, readdirSync } from 'node:fs';
++import { DatabaseSync } from 'node:sqlite';
++import test from 'node:test';
++import { build } from 'esbuild';
++
++// Chạy qua cổng thật (gateway) với D1 trong bộ nhớ và Polar giả. Lỗi của Polar giả chép theo phản hồi thật.
++const ORIGIN = 'https://shday.app';
++const PLAN = '11111111-1111-4111-8111-111111111111';
++const API = '/super-prompt-admin/api/prompt-codes';
++const sha = (text) => createHash('sha256').update(text).digest('hex');
++const bundle = (await build({ entryPoints: [new URL('../worker/gateway.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', target: 'es2022', logLevel: 'silent' })).outputFiles[0].text;
++
++async function setup(t) {
++  let clock = 1_800_000_000;
++  const remote = new Map();
++  const sent = [];
++  /** mode: mã lỗi Polar trả về, 'timeout' (chưa tạo) hoặc 'lost' (đã tạo nhưng mất phản hồi). */
++  const mode = { discounts: null };
++  t.mock.method(Date, 'now', () => clock * 1000);
++  t.mock.method(console, 'error', () => {});
++  t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
++    const { pathname, searchParams } = new URL(input);
++    if (pathname === '/v1/products/') return Response.json({ items: [{ id: PLAN, name: 'Super Prompt - 1 hour', metadata: { app: 'super-prompt', rental_hours: '1' }, prices: [{ amount_type: 'fixed', price_amount: 192, price_currency: 'usd' }, { amount_type: 'fixed', price_amount: 50000, price_currency: 'vnd' }] }] });
++    if (!pathname.startsWith('/v1/discounts/')) return Response.json({}, { status: 404 });
++    const method = init.method ?? 'GET';
++    sent.push({ method, pathname, version: init.headers['polar-version'], body: init.body ? JSON.parse(init.body) : null });
++    if (mode.discounts === 'timeout') throw Object.assign(new Error('x'), { name: 'TimeoutError' });
++    if (typeof mode.discounts === 'number') return Response.json({ error: 'insufficient_scope' }, { status: mode.discounts });
++    if (method === 'GET') {
++      const page = Number(searchParams.get('page'));
++      const all = [...remote.values()];
++      return Response.json({ items: all.slice((page - 1) * 2, page * 2), pagination: { total_count: all.length, max_page: Math.max(1, Math.ceil(all.length / 2)) } });
++    }
++    if (method === 'DELETE') return remote.delete(pathname.split('/').pop()) ? new Response(null, { status: 204 }) : Response.json({ error: 'ResourceNotFound' }, { status: 404 });
++    const body = JSON.parse(init.body);
++    const invalid = (msg) => Response.json({ detail: [{ loc: ['body', 'code'], msg }] }, { status: 422 });
++    if (!/^[a-z0-9]+$/i.test(body.code)) return invalid('Value error, Code must contain only alphanumeric characters.');
++    if ([...remote.values()].some((row) => row.code === body.code)) return invalid('Discount with this code already exists.');
++    const row = { ...body, id: randomUUID(), redemptions_count: 0 };
++    remote.set(row.id, row);
++    if (mode.discounts === 'lost') throw Object.assign(new Error('x'), { name: 'TimeoutError' });
++    return Response.json(row, { status: 201 });
++  });
++  const sqlite = new DatabaseSync(':memory:');
++  sqlite.exec('PRAGMA foreign_keys = ON');
++  for (const name of readdirSync(new URL('../migrations/', import.meta.url)).filter((file) => /^00(?:19|2\d)_super_prompt/.test(file)).sort()) sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
++  const admin = randomBytes(32).toString('hex');
++  sqlite.prepare('INSERT INTO super_prompt_admins VALUES (?, 1)').run(sha('admin@example.com'));
++  sqlite.prepare('INSERT INTO super_prompt_admin_sessions VALUES (?, ?, 1, ?)').run(sha(admin), sha('admin@example.com'), clock + 86_400 * 60);
++  const statement = (sql, values = []) => ({ bind: (...next) => statement(sql, next), first: async () => sqlite.prepare(sql).get(...values) ?? null, all: async () => ({ results: sqlite.prepare(sql).all(...values) }), run: async () => sqlite.prepare(sql).run(...values) });
++  const env = { PINNOTE_DB: { prepare: (sql) => statement(sql) }, POLAR_ACCESS_TOKEN: 'x', POLAR_ENV: 'production', ASSETS: { fetch: async () => new Response('', { status: 404 }) } };
++  const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(`${bundle}\n//${Math.random()}`).toString('base64')}`);
++  const call = async (method, path, body, { cookie = `sp_admin_session=${admin}`, origin = ORIGIN } = {}) => {
++    const res = await worker.fetch(new Request(ORIGIN + path, { method, headers: { cookie, origin, 'cf-connecting-ip': '203.0.113.7' }, body: body && JSON.stringify(body) }), env, {});
++    const text = await res.text();
++    return { status: res.status, data: text ? JSON.parse(text) : null };
++  };
++  const make = (over = {}) => call('POST', API, { code: 'SALE10', type: 'percentage', value: 10, ...over });
++  const list = async () => (await call('GET', API)).data;
++  const rows = () => sqlite.prepare('SELECT * FROM super_prompt_codes ORDER BY created_at').all();
++  return { call, make, list, rows, remote, sent, mode, env, sqlite, pass: (sec) => { clock += sec; }, now: () => clock };
++}
++const posted = (sent) => sent.filter((item) => item.method === 'POST');
++
++test('tạo mã %: 10% gửi 1000 basis points, chỉ cho sản phẩm 1 giờ, Synced kèm mã Polar', async (t) => {
++  const { make, list, sent, remote, now } = await setup(t);
++  const res = await make({ code: ' sale10 ', maxRedemptions: 5, endsAt: now() + 86_400 });
++  assert.deepEqual([res.status, res.data.status, res.data.code], [201, 'synced', 'SALE10']);
++  const [{ body, version }] = posted(sent);
++  assert.equal(version, '2027-01');
++  assert.deepEqual([body.type, body.basis_points, body.duration, body.products, body.max_redemptions, body.ends_at], ['percentage', 1000, 'once', [PLAN], 5, new Date((now() + 86_400) * 1000).toISOString()]);
++  assert.ok(!('amounts' in body));
++  remote.get(res.data.polarId).redemptions_count = 3;
++  const { codes: [row], plan, polarError } = await list();
++  assert.deepEqual([row.status, row.polarId, row.redemptions, row.maxRedemptions, polarError, plan.amount, plan.currency], ['synced', res.data.polarId, 3, 5, null, 50000, 'VND']);
++});
++
++test('tạo mã số tiền: gửi đúng số đồng VND, không nhân 100; bằng hoặc hơn giá thì chặn trước khi gọi Polar', async (t) => {
++  const { make, sent } = await setup(t);
++  assert.equal((await make({ code: 'GIAM10K', type: 'fixed', value: 10000, scope: 'organization' })).status, 201);
++  const [{ body }] = posted(sent);
++  assert.deepEqual([body.type, body.amounts, body.products], ['fixed', { vnd: 10000 }, null]);
++  assert.ok(!('basis_points' in body));
++  for (const value of [50000, 60000]) assert.deepEqual((await make({ code: 'QUA', type: 'fixed', value })).data.error, 'amount_too_high');
++  assert.equal(posted(sent).length, 1);
++});
++
++test('dữ liệu sai bị từ chối, không gọi Polar, không lưu', async (t) => {
++  const { make, rows, sent, now } = await setup(t);
++  for (const [over, error] of [[{ code: 'AB' }, 'bad_code'], [{ code: 'SALE-10' }, 'bad_code'], [{ code: 'SALE_10' }, 'bad_code'], [{ value: 0 }, 'bad_value'], [{ value: 101 }, 'bad_value'], [{ value: 1.5 }, 'bad_value'], [{ value: '10' }, 'bad_value'],
++    [{ type: 'free' }, 'bad_type'], [{ maxRedemptions: 0 }, 'bad_limit'], [{ endsAt: now() - 1 }, 'bad_dates'], [{ startsAt: now() + 900, endsAt: now() + 600 }, 'bad_dates'], [{ scope: 'x' }, 'bad_scope']]) {
++    const res = await make(over);
++    assert.deepEqual([res.status, res.data.error], [400, error]);
++  }
++  assert.deepEqual([rows().length, sent.length], [0, 0]);
++});
++
++test('thiếu quyền discounts: báo missing_polar_discount_scope, không lưu gì; danh sách không nói là Synced', async (t) => {
++  const { make, list, rows, mode } = await setup(t);
++  await make({ code: 'TRUOC' });
++  mode.discounts = 403;
++  const res = await make();
++  assert.deepEqual([res.status, res.data.error], [424, 'missing_polar_discount_scope']);
++  assert.equal(rows().length, 1);
++  const { codes, polarError } = await list();
++  assert.deepEqual([polarError, codes[0].status], ['missing_polar_discount_scope', 'error']);
++  mode.discounts = null;
++  assert.equal((await list()).codes[0].status, 'synced');
++});
++
++test('trùng mã: chặn ở D1, và khi mã chỉ có trên Polar thì báo trùng rồi bỏ chỗ đã giữ', async (t) => {
++  const { make, rows, remote, sent } = await setup(t);
++  const both = await Promise.all([make(), make()]);
++  assert.deepEqual(both.map((res) => res.status).sort(), [201, 409]);
++  assert.equal(posted(sent).length, 1);
++  remote.set('x', { id: 'x', code: 'CUPOLAR' });
++  const res = await make({ code: 'CUPOLAR' });
++  assert.deepEqual([res.status, res.data.error, rows().length], [409, 'duplicate_code', 1]);
++});
++
++test('Polar mất phản hồi: không báo thành công; lần xem sau tự tìm lại đúng mã đã tạo', async (t) => {
++  const { make, list, mode, rows } = await setup(t);
++  mode.discounts = 'lost';
++  const res = await make();
++  assert.deepEqual([res.status, res.data.error, rows()[0].status, rows()[0].polar_discount_id], [424, 'polar_unavailable', 'error', null]);
++  mode.discounts = null;
++  const [row] = (await list()).codes;
++  assert.equal(row.status, 'synced');
++  assert.ok(row.polarId);
++});
++
++test('Polar không nhận được lệnh: hiện Error, tắt rồi tạo lại được', async (t) => {
++  const { make, list, mode, call, rows } = await setup(t);
++  mode.discounts = 'timeout';
++  await make();
++  mode.discounts = null;
++  const [row] = (await list()).codes;
++  assert.deepEqual([row.status, row.error], ['error', 'not_created']);
++  assert.equal((await call('DELETE', `${API}/${row.id}`)).status, 200);
++  assert.equal((await make()).status, 201);
++  assert.deepEqual(rows().map((item) => item.status).sort(), ['disabled', 'synced']);
++});
++
++test('tắt mã: xóa trên Polar trước; Polar lỗi thì D1 giữ nguyên', async (t) => {
++  const { make, call, mode, remote, rows, list, sqlite } = await setup(t);
++  const { data: { id } } = await make();
++  mode.discounts = 500;
++  assert.equal((await call('DELETE', `${API}/${id}`)).data.error, 'polar_unavailable');
++  assert.deepEqual([rows()[0].status, remote.size], ['synced', 1]);
++  mode.discounts = null;
++  assert.equal((await call('DELETE', `${API}/${id}`)).data.status, 'disabled');
++  assert.deepEqual([rows()[0].status, remote.size], ['disabled', 0]);
++  assert.equal((await call('DELETE', `${API}/${id}`)).status, 404);
++  assert.equal((await list()).codes[0].status, 'disabled');
++  assert.deepEqual(sqlite.prepare("SELECT action FROM audit_logs WHERE action LIKE 'code_%' ORDER BY id").all().map((row) => row.action), ['code_created', 'code_disabled']);
++});
++
++test('bị xóa hoặc đổi thẳng trên Polar thì hiện Error; đọc đủ mọi trang', async (t) => {
++  const { make, list, remote } = await setup(t);
++  const made = [];
++  for (const code of ['MOT', 'HAI', 'BA0', 'BON', 'NAM']) made.push((await make({ code })).data.polarId);
++  assert.ok((await list()).codes.every((row) => row.status === 'synced'));
++  remote.delete(made[0]);
++  remote.get(made[4]).code = null;
++  const byCode = Object.fromEntries((await list()).codes.map((row) => [row.code, row.error]));
++  assert.deepEqual(byCode, { MOT: 'missing_on_polar', HAI: null, BA0: null, BON: null, NAM: 'changed_on_polar' });
++});
++
++test('chưa đăng nhập hoặc gọi từ trang khác thì không đọc, không tạo, không tắt được', async (t) => {
++  const { call, make, rows, sent } = await setup(t);
++  const { data: { id } } = await make();
++  const before = sent.length;
++  const body = { code: 'HACK', type: 'percentage', value: 100 };
++  for (const [method, path, input] of [['GET', API], ['POST', API, body], ['DELETE', `${API}/${id}`]]) assert.equal((await call(method, path, input, { cookie: '' })).status, 401);
++  for (const [method, path, input] of [['POST', API, body], ['DELETE', `${API}/${id}`]]) assert.equal((await call(method, path, input, { origin: 'https://evil.example' })).status, 403);
++  assert.deepEqual([rows().length, rows()[0].status, sent.length], [1, 'synced', before]);
++});
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index d805b07..d64424e 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-25T01:11:02.392Z",
++  "generatedAt": "2026-12-25T01:19:01.726Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "18a8cbb0eaaf",
+-  "contentHash": "3de319b9af4b50a6"
++  "commitSha": "0da46976bfda",
++  "contentHash": "9a5c6cd630cad1b1"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T01:11:02.392Z\nSync Mode: MANUAL\nCommit SHA: 18a8cbb0eaaf\nScope: LOCAL + GLOBAL\nContent Hash: 3de319b9af4b50a6\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T01:19:01.726Z\nSync Mode: MANUAL\nCommit SHA: 0da46976bfda\nScope: LOCAL + GLOBAL\nContent Hash: 9a5c6cd630cad1b1\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs\n```\n";
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index cfc1be6..8b4bb7e 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -99,17 +99,22 @@ function newToken(): string {
+   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+ }
+ 
+-/** Gọi Polar; ném lỗi khi thiếu cấu hình hoặc phản hồi không phải 2xx. */
+-export async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
++/** Gọi Polar và trả nguyên phản hồi; ném lỗi khi thiếu cấu hình hoặc mất mạng. */
++export async function polarFetch(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Response> {
+   const token = env.POLAR_ACCESS_TOKEN?.trim();
+   if (!token) throw new Error('POLAR_NOT_CONFIGURED');
+   const production = env.POLAR_ENV?.trim().toLowerCase() === 'production';
+   const base = (env.POLAR_API_BASE_URL?.trim() || (production ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')).replace(/\/+$/, '');
+-  const res = await fetch(`${base}${path}`, {
++  return fetch(`${base}${path}`, {
+     ...init,
+-    headers: { authorization: `Bearer ${token}`, accept: 'application/json', 'content-type': 'application/json' },
++    headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${token}`, accept: 'application/json', 'content-type': 'application/json' },
+     signal: AbortSignal.timeout(8000),
+   });
++}
++
++/** Như trên, nhưng ném lỗi khi phản hồi không phải 2xx. */
++export async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
++  const res = await polarFetch(env, path, init);
+   if (!res.ok) throw new Error(`POLAR_HTTP_${res.status}`);
+   return (await res.json()) as Record<string, unknown>;
+ }
+@@ -130,7 +135,7 @@ export function planFromProduct(product: Record<string, unknown>): Plan | null {
+ 
+ let planCache: { at: number; plans: Plan[] } | null = null;
+ 
+-async function loadPlans(env: SuperPromptEnv): Promise<Plan[]> {
++export async function loadPlans(env: SuperPromptEnv): Promise<Plan[]> {
+   if (planCache && Date.now() - planCache.at < 60_000) return planCache.plans;
+   const query = new URLSearchParams({ is_archived: 'false', limit: '100', 'metadata[app]': 'super-prompt' });
+   const data = await polar(env, `/v1/products/?${query}`);
+diff --git a/worker/superPromptAdmin.ts b/worker/superPromptAdmin.ts
+index ea4d9ca..188d451 100644
+--- a/worker/superPromptAdmin.ts
++++ b/worker/superPromptAdmin.ts
+@@ -8,6 +8,7 @@
+  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
+  */
+ import { type Database, fail, json, nowSec } from './superPrompt.ts';
++import { codesAdmin } from './superPromptCodes.ts';
+ import { accessAdmin } from './superPromptDrm.ts';
+ import { usageReport } from './superPromptUsage.ts';
+ import { type SyncEnv, resetSync, syncReady, triggerSync } from './superPromptSync.ts';
+@@ -190,16 +191,17 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+       if (route === '/rules') return await rules(db);
+       if (route === '/sync-report') return await syncReport(db, env);
+       if (route === '/usage') return await usageReport(db);
+-      const access = await accessAdmin(db, 'GET', route, {}, actor);
++      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, {}, actor));
+       if (access) return access;
+       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
+       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
+     }
+-    if (request.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED');
++    if (request.method !== 'POST' && request.method !== 'DELETE') return fail(405, 'METHOD_NOT_ALLOWED');
+     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
++    if (request.method === 'DELETE') return (await codesAdmin(env, db, 'DELETE', route, {}, actor)) ?? fail(405, 'METHOD_NOT_ALLOWED');
+     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
+-    const access = await accessAdmin(db, 'POST', route, body, actor);
++    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor));
+     if (access) return access;
+     if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
+     if (route === '/sync/reset') return await resetSync(db, body.sources);
+diff --git a/worker/superPromptCodes.ts b/worker/superPromptCodes.ts
+new file mode 100644
+index 0000000..a6b19d7
+--- /dev/null
++++ b/worker/superPromptCodes.ts
+@@ -0,0 +1,214 @@
++/**
++ * Mã giảm giá (`/super-prompt-admin/api/prompt-codes`): tạo, đối chiếu và tắt trên Polar Discounts.
++ *
++ * Khách nhập mã ở trang thanh toán của Polar và Polar tự trừ tiền, nên mã chỉ có thật khi nằm trên Polar.
++ * `synced` chỉ được ghi khi Polar đã trả về mã giảm giá. Lúc tạo thì giữ chỗ trong D1 trước, rồi mới gọi Polar:
++ *   Polar từ chối:          bỏ chỗ đã giữ, báo đúng lý do;
++ *   không rõ đã nhận chưa: để `error`; lần xem sau tìm lại trên Polar bằng metadata.prompt_code_id.
++ *
++ * Discount codes. Polar owns the discount; D1 only maps a code to its Polar discount ID.
++ */
++import { type Database, type Plan, type SuperPromptEnv, fail, json, loadPlans, nowSec, polarFetch } from './superPrompt.ts';
++import { audit } from './superPromptDrm.ts';
++
++/** Polar chỉ nhận chữ và số, không nhận "-" hay "_". */
++const CODE = /^[A-Z0-9]{3,32}$/;
++const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
++/** Ghim bản API, vì `amounts` thay cho `amount` + `currency` ở các bản mới. */
++const VERSION = { 'polar-version': '2027-01' };
++/** Lệnh gọi Polar dừng sau 8 giây, nên quá mốc này mà vẫn `pending` là đã đứt giữa chừng. */
++const PENDING_FOR = 60;
++const MAX_PAGES = 20;
++
++interface CodeRow {
++  id: string; code: string; kind: 'percentage' | 'fixed'; value: number; currency: string; productId: string | null; maxRedemptions: number | null;
++  startsAt: number | null; endsAt: number | null; polarId: string | null; status: 'pending' | 'synced' | 'error' | 'disabled'; error: string | null; redemptions: number; createdAt: number;
++}
++interface Discount {
++  id: string; code: string | null; type: string; basis_points?: number; amounts?: Record<string, number>; redemptions_count: number;
++  max_redemptions: number | null; starts_at: string | null; ends_at: string | null; metadata?: Record<string, unknown>;
++}
++const COLUMNS = `id, code, kind, value, currency, product_id AS productId, max_redemptions AS maxRedemptions, starts_at AS startsAt, ends_at AS endsAt,
++  polar_discount_id AS polarId, status, error, redemptions, created_at AS createdAt`;
++
++/** `unsure`: không biết Polar đã làm hay chưa (mất mạng, quá giờ, lỗi 5xx). */
++class PolarError extends Error {
++  readonly unsure: boolean;
++  readonly detail: string;
++  constructor(code: string, unsure = false, detail = '') {
++    super(code);
++    this.unsure = unsure;
++    this.detail = detail;
++  }
++}
++
++async function call(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<{ status: number; data: unknown }> {
++  let res: Response;
++  let data: unknown;
++  try {
++    res = await polarFetch(env, path, { ...init, headers: VERSION });
++    data = res.status === 204 ? null : await res.json().catch(() => null);
++  } catch (error) {
++    if (error instanceof Error && error.message === 'POLAR_NOT_CONFIGURED') throw new PolarError('polar_not_configured');
++    throw new PolarError('polar_unavailable', true);
++  }
++  if (res.ok || res.status === 404) return { status: res.status, data };
++  if (res.status === 401) throw new PolarError('polar_unauthorized');
++  if (res.status === 403) throw new PolarError('missing_polar_discount_scope');
++  if (res.status === 429) throw new PolarError('polar_unavailable');
++  if (res.status >= 500) throw new PolarError('polar_unavailable', true);
++  const detail = (data as { detail?: unknown } | null)?.detail;
++  const text = Array.isArray(detail) ? detail.map((item: { msg?: unknown }) => String(item?.msg ?? '')).join(' ') : '';
++  throw /already exists/i.test(text) ? new PolarError('duplicate_code') : new PolarError('polar_rejected', false, text.slice(0, 200));
++}
++
++/** Không dùng 401 (trang sẽ tải lại) hay 502 (Cloudflare thay nội dung phản hồi). */
++function refuse(error: unknown): Response {
++  const known = error instanceof PolarError ? error : new PolarError('polar_unavailable', true);
++  console.error('[super-prompt-codes]', known.message);
++  return json({ ok: false, error: known.message, ...(known.detail ? { detail: known.detail } : {}) }, known.message === 'duplicate_code' ? 409 : known.message === 'polar_rejected' ? 422 : 424);
++}
++
++async function discounts(env: SuperPromptEnv): Promise<Discount[]> {
++  const found: Discount[] = [];
++  for (let page = 1; page <= MAX_PAGES; page += 1) {
++    const { status, data } = await call(env, `/v1/discounts/?${new URLSearchParams({ limit: '100', page: String(page) })}`);
++    const body = data as { items?: Discount[]; pagination?: { max_page?: number } } | null;
++    if (status !== 200 || !Array.isArray(body?.items)) throw new PolarError('polar_unavailable', true);
++    found.push(...body.items);
++    if (page >= (body.pagination?.max_page ?? 1)) return found;
++  }
++  // Thiếu trang thì không được kết luận mã nào đã mất.
++  throw new PolarError('polar_unavailable', true);
++}
++const pick = (list: Discount[], row: CodeRow): Discount | undefined => list.find((item) => item.id === row.polarId) ?? list.find((item) => item.metadata?.prompt_code_id === row.id);
++
++const seconds = (value: string | null): number | null => (value ? Math.floor(Date.parse(value) / 1000) : null);
++const valueOf = (item: Discount, currency: string): number | undefined => (item.type === 'percentage' ? item.basis_points : item.amounts?.[currency]);
++
++/** Đưa một dòng trong D1 về đúng với Polar. */
++async function reconcile(db: Database, row: CodeRow, list: Discount[], now: number): Promise<void> {
++  const found = pick(list, row);
++  if (!found) {
++    if (row.status === 'disabled' || (row.status === 'pending' && now - row.createdAt < PENDING_FOR)) return;
++    const error = row.polarId ? 'missing_on_polar' : 'not_created';
++    if (row.status !== 'error' || row.error !== error) await db.prepare("UPDATE super_prompt_codes SET status = 'error', error = ?, updated_at = ? WHERE id = ? AND status = ?").bind(error, now, row.id, row.status).run();
++    return;
++  }
++  const value = valueOf(found, row.currency);
++  const same = found.type === row.kind && found.code?.toUpperCase() === row.code && value !== undefined && value > 0;
++  // Đã tắt ở đây mà Polar vẫn còn: phải hiện ra để tắt lại.
++  const error = row.status === 'disabled' ? 'still_on_polar' : same ? null : 'changed_on_polar';
++  const next = { status: error ? 'error' : 'synced', error, value: same ? value : row.value, max: found.max_redemptions, starts: seconds(found.starts_at), ends: seconds(found.ends_at), used: found.redemptions_count };
++  if (row.polarId === found.id && row.status === next.status && row.error === next.error && row.value === next.value && row.maxRedemptions === next.max && row.startsAt === next.starts && row.endsAt === next.ends && row.redemptions === next.used) return;
++  await db.prepare(
++    `UPDATE OR IGNORE super_prompt_codes SET polar_discount_id = ?, status = ?, error = ?, value = ?, max_redemptions = ?, starts_at = ?, ends_at = ?, redemptions = ?, updated_at = ? WHERE id = ? AND status = ?`
++  ).bind(found.id, next.status, next.error, next.value, next.max, next.starts, next.ends, next.used, now, row.id, row.status).run();
++}
++
++const rowsOf = async (db: Database): Promise<CodeRow[]> => (await db.prepare(`SELECT ${COLUMNS} FROM super_prompt_codes ORDER BY status = 'disabled', created_at DESC LIMIT 500`).all<CodeRow>()).results;
++
++async function planOf(env: SuperPromptEnv): Promise<Plan | null> {
++  try {
++    return (await loadPlans(env))[0] ?? null;
++  } catch {
++    throw new PolarError('polar_unavailable', true);
++  }
++}
++
++async function list(env: SuperPromptEnv, db: Database): Promise<Response> {
++  let rows = await rowsOf(db);
++  let polarError: string | null = null;
++  try {
++    const remote = await discounts(env);
++    for (const row of rows) await reconcile(db, row, remote, nowSec());
++    rows = await rowsOf(db);
++  } catch (error) {
++    if (!(error instanceof PolarError)) throw error;
++    console.error('[super-prompt-codes]', error.message);
++    polarError = error.message;
++    // Chưa hỏi được Polar thì không nói là đang đồng bộ.
++    rows = rows.map((row) => (row.status === 'synced' ? { ...row, status: 'error', error: error.message } : row));
++  }
++  const plan = await planOf(env).catch(() => null);
++  return json({ ok: true, polarError, plan: plan && { name: plan.name, amount: plan.amount, currency: plan.currency }, codes: rows });
++}
++
++const optional = (value: unknown, low: number, high: number): value is number | null | undefined => value == null || (Number.isSafeInteger(value) && (value as number) >= low && (value as number) <= high);
++const iso = (value: number | null): string | null => (value === null ? null : new Date(value * 1000).toISOString());
++
++async function create(env: SuperPromptEnv, db: Database, input: Record<string, unknown>, actor: string): Promise<Response> {
++  const now = nowSec();
++  const code = typeof input.code === 'string' ? input.code.trim().toUpperCase() : '';
++  const { type, value, maxRedemptions, startsAt, endsAt } = input;
++  if (!CODE.test(code)) return fail(400, 'bad_code');
++  if (type !== 'percentage' && type !== 'fixed') return fail(400, 'bad_type');
++  if (!Number.isSafeInteger(value) || (value as number) < 1 || (type === 'percentage' && (value as number) > 100)) return fail(400, 'bad_value');
++  if (!optional(maxRedemptions, 1, 2_147_483_647)) return fail(400, 'bad_limit');
++  if (!optional(startsAt, 0, 4_102_444_800) || !optional(endsAt, now + 60, 4_102_444_800) || (startsAt != null && endsAt != null && startsAt >= endsAt)) return fail(400, 'bad_dates');
++  if (input.scope !== undefined && input.scope !== 'product' && input.scope !== 'organization') return fail(400, 'bad_scope');
++
++  let plan: Plan | null;
++  try { plan = await planOf(env); } catch (error) { return refuse(error); }
++  if (!plan) return fail(409, 'no_plan');
++  if (type === 'fixed' && (value as number) >= plan.amount) return fail(400, 'amount_too_high');
++
++  const id = crypto.randomUUID();
++  const currency = plan.currency.toLowerCase();
++  // 10% là 1000 basis points; VND không có đơn vị lẻ nên số tiền gửi đi đúng bằng số đồng.
++  const units = type === 'percentage' ? (value as number) * 100 : (value as number);
++  const productId = input.scope === 'organization' ? null : plan.id;
++  const [max, starts, ends] = [maxRedemptions ?? null, startsAt ?? null, endsAt ?? null];
++  const held = await db.prepare(
++    `INSERT INTO super_prompt_codes (id, code, kind, value, currency, product_id, max_redemptions, starts_at, ends_at, created_at, updated_at)
++     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10) ON CONFLICT DO NOTHING RETURNING id`
++  ).bind(id, code, type, units, currency, productId, max, starts, ends, now).first();
++  if (!held) return fail(409, 'duplicate_code');
++
++  let made: Discount;
++  try {
++    const { status, data } = await call(env, '/v1/discounts/', {
++      method: 'POST',
++      body: JSON.stringify({
++        name: code, code, type, duration: 'once',
++        ...(type === 'percentage' ? { basis_points: units } : { amounts: { [currency]: units } }),
++        products: productId ? [productId] : null, max_redemptions: max, starts_at: iso(starts), ends_at: iso(ends),
++        metadata: { app: 'super-prompt', prompt_code_id: id },
++      }),
++    });
++    made = data as Discount;
++    if (status !== 201 || !ID.test(String(made?.id)) || made.code?.toUpperCase() !== code || valueOf(made, currency) !== units) throw new PolarError('polar_unavailable', true);
++  } catch (error) {
++    if (error instanceof PolarError && !error.unsure) await db.prepare('DELETE FROM super_prompt_codes WHERE id = ? AND polar_discount_id IS NULL').bind(id).run();
++    else await db.prepare("UPDATE super_prompt_codes SET status = 'error', error = 'polar_unavailable', updated_at = ? WHERE id = ? AND status = 'pending'").bind(nowSec(), id).run();
++    return refuse(error);
++  }
++  await db.prepare("UPDATE super_prompt_codes SET status = 'synced', error = NULL, polar_discount_id = ?, updated_at = ? WHERE id = ?").bind(made.id, nowSec(), id).run();
++  await audit(db, actor, 'code_created', code, { type, value: units, currency });
++  return json({ ok: true, id, code, polarId: made.id, status: 'synced' }, 201);
++}
++
++/** Polar không có nút tắt, nên tắt là xóa mã giảm giá trên Polar. D1 chỉ đổi sau khi Polar đã xóa xong. */
++async function disable(env: SuperPromptEnv, db: Database, id: string, actor: string): Promise<Response> {
++  const row = await db.prepare(`SELECT ${COLUMNS} FROM super_prompt_codes WHERE id = ? AND status <> 'disabled'`).bind(id).first<CodeRow>();
++  if (!row) return fail(404, 'NOT_FOUND');
++  if (row.status === 'pending' && nowSec() - row.createdAt < PENDING_FOR) return fail(409, 'code_busy');
++  try {
++    const target = row.polarId ?? pick(await discounts(env), row)?.id;
++    // 404: đã bị xóa thẳng trên Polar.
++    if (target) await call(env, `/v1/discounts/${encodeURIComponent(target)}`, { method: 'DELETE' });
++  } catch (error) {
++    return refuse(error);
++  }
++  await db.prepare("UPDATE super_prompt_codes SET status = 'disabled', error = NULL, updated_at = ? WHERE id = ?").bind(nowSec(), id).run();
++  await audit(db, actor, 'code_disabled', row.code);
++  return json({ ok: true, status: 'disabled' });
++}
++
++/** Trả null khi không phải đường dẫn của phần này. Chỉ gọi sau khi cổng đã xác nhận phiên admin và Origin. */
++export async function codesAdmin(env: SuperPromptEnv, db: Database, method: string, route: string, input: Record<string, unknown>, actor: string): Promise<Response | null> {
++  if (route === '/prompt-codes') return method === 'GET' ? list(env, db) : method === 'POST' ? create(env, db, input, actor) : fail(405, 'METHOD_NOT_ALLOWED');
++  const id = /^\/prompt-codes\/([0-9a-f-]{36})$/.exec(route)?.[1];
++  if (!id || !ID.test(id)) return null;
++  return method === 'DELETE' ? disable(env, db, id, actor) : fail(405, 'METHOD_NOT_ALLOWED');
++}
+````
+
 ## [super-prompt-a-ng-nha-p-kha-ch-va-trang-ta-i-kho-20261225-081101-18a8cbb] Super Prompt: đăng nhập khách và trang tài khoản
 <!-- coding-task id=super-prompt-a-ng-nha-p-kha-ch-va-trang-ta-i-kho-20261225-081101-18a8cbb -->
 

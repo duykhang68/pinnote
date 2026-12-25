@@ -3,7 +3,7 @@
   const { t, el, api, clock } = window.SP;
   const $ = (id) => document.getElementById(id);
   /** Hết phiên giữa chừng thì tải lại: server sẽ hiện màn đăng nhập. */
-  const admin = (path, body) => api(path, body, '/super-prompt-admin/api').catch((error) => {
+  const admin = (path, body, method) => api(path, body, '/super-prompt-admin/api', method).catch((error) => {
     if (error.status === 401) location.reload();
     throw error;
   });

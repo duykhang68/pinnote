@@ -174,6 +174,53 @@ window.SP = (() => {
     // Trang quản trị
     access: ['DRM & Access', 'DRM & Access'],
     usage: ['Smart Report', 'Smart Report'],
+    codes: ['Prompt code', 'Prompt code'],
+    codesLead: ['Customers type the code in the Discount code box at Polar checkout, and Polar lowers the total. Use only letters and numbers.', 'Khách nhập mã vào ô Discount code ở trang thanh toán Polar và Polar tự giảm tiền. Mã chỉ gồm chữ và số.'],
+    codeNew: ['New code', 'Tạo mã'],
+    codeList: ['Codes', 'Danh sách mã'],
+    codeCol: ['Code', 'Mã'],
+    codeType: ['Type', 'Loại'],
+    codeValue: ['Discount', 'Mức giảm'],
+    codePercent: ['Percent (%)', 'Phần trăm (%)'],
+    codeAmount: ['Amount ({c})', 'Số tiền ({c})'],
+    codeAmountShort: ['Amount', 'Số tiền'],
+    codeLimit: ['Maximum uses', 'Giới hạn lượt dùng'],
+    codeEnds: ['Expires after', 'Hết hạn sau ngày'],
+    codeScope: ['Applies to', 'Áp dụng cho'],
+    codeAll: ['All products in the Polar account', 'Mọi sản phẩm trong tài khoản Polar'],
+    codeCreate: ['Create & Sync to Polar', 'Tạo & Đồng bộ Polar'],
+    codePays: ['Customer pays {a} instead of {b}.', 'Khách trả {a} thay vì {b}.'],
+    codeUsed: ['Used / Limit', 'Đã dùng / Giới hạn'],
+    codeExpiry: ['Expires', 'Hết hạn'],
+    codeNever: ['Never', 'Không hết hạn'],
+    codeSynced: ['Synced', 'Đã đồng bộ'],
+    codeDisabled: ['Disabled', 'Đã tắt'],
+    codeError: ['Error', 'Lỗi'],
+    codePending: ['Creating', 'Đang tạo'],
+    codeCopy: ['Copy', 'Sao chép'],
+    codeOff: ['Turn off', 'Tắt'],
+    codeOffSure: ['Turn off {c}? Customers can no longer use it. You can create the same code again later.', 'Tắt mã {c}? Khách sẽ không dùng được nữa. Sau này vẫn tạo lại được mã này.'],
+    codeCopied: ['{c} copied.', 'Đã sao chép {c}.'],
+    codeMade: ['{c} is on Polar and ready to use.', '{c} đã có trên Polar và dùng được.'],
+    codeGone: ['{c} was removed from Polar.', 'Đã xóa {c} trên Polar.'],
+    noCodes: ['No codes yet.', 'Chưa có mã nào.'],
+    cerr_missing_polar_discount_scope: ['The Polar token lacks discounts:read or discounts:write (missing_polar_discount_scope). Nothing was changed.', 'Token Polar thiếu quyền discounts:read hoặc discounts:write (missing_polar_discount_scope). Chưa có gì thay đổi.'],
+    cerr_polar_unauthorized: ['Polar did not accept the token. Replace POLAR_ACCESS_TOKEN.', 'Polar không nhận token. Hãy thay POLAR_ACCESS_TOKEN.'],
+    cerr_polar_not_configured: ['POLAR_ACCESS_TOKEN is not set.', 'Chưa đặt POLAR_ACCESS_TOKEN.'],
+    cerr_polar_unavailable: ['Polar did not confirm this. Reload to check the current state.', 'Polar chưa xác nhận. Hãy tải lại trang để xem trạng thái thật.'],
+    cerr_polar_rejected: ['Polar rejected the code: {d}', 'Polar từ chối mã này: {d}'],
+    cerr_duplicate_code: ['This code already exists. Choose another one.', 'Mã này đã có. Hãy chọn mã khác.'],
+    cerr_not_created: ['Polar does not have this code. Turn it off, then create it again.', 'Polar không có mã này. Hãy tắt rồi tạo lại.'],
+    cerr_missing_on_polar: ['This code was deleted on Polar. Customers cannot use it.', 'Mã đã bị xóa trên Polar. Khách không dùng được.'],
+    cerr_changed_on_polar: ['This code was changed on Polar and no longer matches.', 'Mã đã bị sửa trên Polar nên không còn khớp.'],
+    cerr_still_on_polar: ['This code is still active on Polar. Turn it off again.', 'Mã vẫn còn trên Polar. Hãy tắt lại.'],
+    cerr_no_plan: ['No 1 hour product is on sale on Polar.', 'Polar chưa có sản phẩm 1 giờ đang bán.'],
+    cerr_code_busy: ['This code is still being created. Try again in a minute.', 'Mã đang được tạo. Hãy thử lại sau một phút.'],
+    cerr_bad_code: ['Use 3 to 32 letters or numbers. Polar does not accept - or _.', 'Dùng 3 đến 32 chữ hoặc số. Polar không nhận dấu - và _.'],
+    cerr_bad_value: ['Enter a whole number. Percent goes from 1 to 100.', 'Nhập số nguyên. Phần trăm từ 1 đến 100.'],
+    cerr_amount_too_high: ['The amount must be lower than the product price.', 'Số tiền giảm phải nhỏ hơn giá sản phẩm.'],
+    cerr_bad_limit: ['Maximum uses must be a whole number from 1.', 'Giới hạn lượt dùng phải là số nguyên từ 1.'],
+    cerr_bad_dates: ['The expiry date must be in the future.', 'Ngày hết hạn phải ở tương lai.'],
     last24: ['Last 24 hours', '24 giờ qua'],
     cancel: ['Cancel', 'Hủy'],
     findButton: ['Find', 'Tìm'],
@@ -228,6 +275,8 @@ window.SP = (() => {
     audit_ip_blocked: ['IP blocked', 'Chặn IP'],
     audit_ip_unblocked: ['IP unblocked', 'Gỡ cấm IP'],
     audit_account_deleted: ['Account deleted', 'Xóa tài khoản'],
+    audit_code_created: ['Discount code created', 'Tạo mã giảm giá'],
+    audit_code_disabled: ['Discount code turned off', 'Tắt mã giảm giá'],
     audit_settings_changed: ['Limits changed', 'Đổi ngưỡng chặn'],
     audit_refund_revoked: ['Refund ended a rental', 'Hoàn tiền, thu hồi lượt thuê'],
     audit_refund_waiting: ['Refund in progress', 'Hoàn tiền đang xử lý'],
@@ -466,10 +515,10 @@ window.SP = (() => {
     return [art('across', across), art('down', down), el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
   }
 
-  async function api(path, body, base = '/api/super-prompt') {
+  async function api(path, body, base = '/api/super-prompt', method = 'POST') {
     const res = await fetch(`${base}${path}`, body === undefined
       ? { cache: 'no-store' }
-      : { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      : { method, cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.ok) throw Object.assign(new Error(data?.error || 'NETWORK'), { status: res.status, data });
     return data;

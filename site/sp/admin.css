@@ -176,3 +176,12 @@ section + section { margin-top: 32px; }
 .table .path { display: inline-block; max-width: 420px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .figure b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) { .settings { grid-template-columns: minmax(0, 1fr); } .board .blank { padding: 32px 0; } }
+
+/* Prompt code. */
+.settings.codes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.settings.codes .btn { grid-column: 1 / -1; justify-self: start; width: auto; padding: 0 16px; }
+.settings.codes .upper { text-transform: uppercase; }
+.settings.codes input, .settings.codes select { height: 42px; font-variant-numeric: tabular-nums; }
+#codePays { min-height: 24px; font-variant-numeric: tabular-nums; }
+.code-note { min-height: 72px; }
+@media (max-width: 760px) { .settings.codes { grid-template-columns: minmax(0, 1fr); } }

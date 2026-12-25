@@ -28,7 +28,7 @@
     "aiblog:deploy": "cd aiblog && node build.mjs && wrangler deploy",
     "test:license": "node --test tests/vkeyLicense.test.mjs",
     "test:admin-only": "node --test tests/adminOnly.test.mjs",
-    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs",
+    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs",
     "super-prompt:sync": "node scripts/super-prompt-sync.mjs"
   },
   "dependencies": {
