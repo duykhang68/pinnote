@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 10:04 +07:00 | PRM-653 | SEO: từ khóa tiếng Việt, IndexNow, lastmod đúng | SUCCESS — live bằng wrangler (Pages 9aec32c1), 127/127 test | `e6439de` | Claude Code |
 | 2026-12-25 09:52 +07:00 | PRM-651 | SEO: sitemap từ D1, robots.txt, meta và JSON-LD dựng ở edge | SUCCESS — live bằng wrangler (Pages d67f52ea), 118/118 test | `04b103f` | Claude Code |
 | 2026-12-25 09:55 +07:00 | PRM-652 | Super Prompt: Prompt code chọn sản phẩm theo danh sách thật trên Polar, có nút Làm mới danh sách | SUCCESS — live bằng wrangler (Pages 7d54d103), D1 migration 0034, 125/125 test; chưa bấm thử bằng tài khoản quản trị thật | `607fc10` | Claude Code |
 | 2026-12-25 09:47 +07:00 | PRM-651 | SEO: sitemap từ D1, robots.txt, meta và JSON-LD dựng ở edge cho / và /korean-course/<slug> | PARTIAL — đã push, 118/118 test; chưa deploy | `04b103f` | Claude Code |
