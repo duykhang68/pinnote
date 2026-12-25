@@ -76,6 +76,13 @@ html { scrollbar-gutter: stable; }
 .lock { flex: none; width: 16px; height: 16px; background: #c88a00;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 7h2V5a4 4 0 0 1 8 0v2h2v8H2zm4 0h4V5a2 2 0 0 0-4 0zm1 3v2h2v-2z'/%3E%3C/svg%3E") center / contain no-repeat; }
 
+/* Nút khóa tiếng Hàn cạnh đồng hồ. Chữ trắng trên #00a82d là 3,2:1, chỉ đạt WCAG AA khi đậm và từ 18,67px: đừng giảm cỡ chữ. */
+.status { flex: none; display: flex; align-items: center; gap: 10px; }
+.cta { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; background: #00a82d; color: #fff; font-size: 19px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.cta:hover { background: #008a24; }
+.cta:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.cta small { padding: 0 6px; background: #fff; color: #00661b; font-size: 13px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; }
+
 /* Chống sao chép: phủ theo khung nhìn, không đổi bố cục. */
 .secure { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .covered .body { visibility: hidden; }
@@ -86,6 +93,20 @@ html { scrollbar-gutter: stable; }
 .mark.m2 { padding: 0 44px 32px 0; }
 .mark.m3 { padding: 16px 20px 0 0; }
 @media print { .secure, .mark, .reader .body { display: none !important; } }
+
+/* Trang chủ, màn hẹp: hàng đầu là tên và link, hàng sau là đồng hồ và nút. Khi cuộn chỉ hàng sau dính lại, vẫn cao 57px. */
+@media (max-width: 1100px) {
+  .top.front { top: -44px; }
+  .top.front .wrap { flex-wrap: wrap; align-content: flex-start; gap: 0 20px; height: 100px; }
+  .top.front .wrap > :not(.status) { height: 44px; line-height: 44px; }
+  .top.front .status { order: 1; flex: 1 0 100%; height: 56px; }
+  .top.front .timer { height: 40px; }
+  .top.front .brand { margin-right: auto; }
+  .top.front .push { margin-left: 0; }
+}
+/* Nhãn tiếng Anh dài hơn nên bỏ giá sớm hơn. */
+@media (max-width: 420px) { :root:lang(en) .cta small { display: none; } }
+@media (max-width: 350px) { .cta small { display: none; } }
 
 @media (max-width: 1240px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .art.across { display: none; } .art.down { display: block; } }
 @media (max-width: 940px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip .wrap { flex-wrap: wrap; align-content: center; gap: 8px; height: 104px; } .strip input { width: 100%; } .pills { flex: 1 0 100%; } .offer, .terms-part { scroll-margin-top: 178px; } }

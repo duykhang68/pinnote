@@ -223,6 +223,8 @@ window.SP = (() => {
     usage: ['Smart Report', 'Smart Report'],
     codes: ['Prompt code', 'Prompt code'],
     // Khóa tiếng Hàn
+    krCta: ['Korean Course', 'Tiếng Hàn'],
+    krCtaPrice: ['200k/lesson', '200k/bài'],
     krBrand: ['Korean course', 'Khóa tiếng Hàn'],
     krTitle: ['Korean course', 'Khóa tiếng Hàn'],
     krLead: ['Rent one lesson at a time. Each payment opens only that lesson.', 'Thuê từng bài. Mỗi lần thanh toán chỉ mở đúng bài đó.'],

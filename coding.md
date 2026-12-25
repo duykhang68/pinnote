@@ -51,6 +51,126 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [nu-t-korean-course-ca-nh-o-ng-ho-tre-n-trang-chu-20261225-093618-14bd388] Nút Korean Course cạnh đồng hồ trên trang chủ
+<!-- coding-task id=nu-t-korean-course-ca-nh-o-ng-ho-tre-n-trang-chu-20261225-093618-14bd388 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 09:36:18 GMT+7 (2026-12-25T02:36:18.766Z)
+- **HEAD lúc ghi:** `14bd388d26b5a51c2af35eb1397df1c80e631445` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +38 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Korean Course button next to the homepage timer
+- **VI:** Trang chủ có nút xanh dẫn tới /korean-course ngay bên phải đồng hồ; màn hẹp thì đồng hồ và nút nằm hàng riêng.
+- **EN:** The homepage has a green link to /korean-course right after the timer; on narrow screens both sit on their own row.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `site/index.html` | 5 | 2 |
+| M | `site/sp/common.js` | 2 | 0 |
+| M | `site/sp/home.css` | 21 | 0 |
+| M | `tests/superPrompt.test.mjs` | 10 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/site/index.html b/site/index.html
+index 7ba0f01..9ed2722 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -12,10 +12,13 @@
+ <body>
+ <noscript><p class="empty">Super Prompt needs JavaScript to open prompts and show the countdown.</p></noscript>
+ <div class="home" id="app">
+-  <header class="top">
++  <header class="top front">
+     <div class="wrap">
+       <a class="brand" href="/">Super Prompt</a>
+-      <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
++      <div class="status">
++        <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
++        <a class="cta" href="/korean-course"><span data-t="krCta">Korean Course</span><small data-t="krCtaPrice">200k/lesson</small></a>
++      </div>
+       <a class="link push terms" id="toTerms" href="/#rental-terms" data-t="policy">Rental terms</a>
+       <a class="link terms" href="/refund-request" data-t="refundRequest">Refund request</a>
+       <a class="link acct" href="/account" data-t="account">Account</a>
+diff --git a/site/sp/common.js b/site/sp/common.js
+index f53aa1b..f5c85e7 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -223,6 +223,8 @@ window.SP = (() => {
+     usage: ['Smart Report', 'Smart Report'],
+     codes: ['Prompt code', 'Prompt code'],
+     // Khóa tiếng Hàn
++    krCta: ['Korean Course', 'Tiếng Hàn'],
++    krCtaPrice: ['200k/lesson', '200k/bài'],
+     krBrand: ['Korean course', 'Khóa tiếng Hàn'],
+     krTitle: ['Korean course', 'Khóa tiếng Hàn'],
+     krLead: ['Rent one lesson at a time. Each payment opens only that lesson.', 'Thuê từng bài. Mỗi lần thanh toán chỉ mở đúng bài đó.'],
+diff --git a/site/sp/home.css b/site/sp/home.css
+index da051f1..15d9fb3 100644
+--- a/site/sp/home.css
++++ b/site/sp/home.css
+@@ -76,6 +76,13 @@ html { scrollbar-gutter: stable; }
+ .lock { flex: none; width: 16px; height: 16px; background: #c88a00;
+   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 7h2V5a4 4 0 0 1 8 0v2h2v8H2zm4 0h4V5a2 2 0 0 0-4 0zm1 3v2h2v-2z'/%3E%3C/svg%3E") center / contain no-repeat; }
+ 
++/* Nút khóa tiếng Hàn cạnh đồng hồ. Chữ trắng trên #00a82d là 3,2:1, chỉ đạt WCAG AA khi đậm và từ 18,67px: đừng giảm cỡ chữ. */
++.status { flex: none; display: flex; align-items: center; gap: 10px; }
++.cta { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; background: #00a82d; color: #fff; font-size: 19px; font-weight: 700; text-decoration: none; white-space: nowrap; }
++.cta:hover { background: #008a24; }
++.cta:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
++.cta small { padding: 0 6px; background: #fff; color: #00661b; font-size: 13px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; }
++
+ /* Chống sao chép: phủ theo khung nhìn, không đổi bố cục. */
+ .secure { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+ .covered .body { visibility: hidden; }
+@@ -87,6 +94,20 @@ html { scrollbar-gutter: stable; }
+ .mark.m3 { padding: 16px 20px 0 0; }
+ @media print { .secure, .mark, .reader .body { display: none !important; } }
+ 
++/* Trang chủ, màn hẹp: hàng đầu là tên và link, hàng sau là đồng hồ và nút. Khi cuộn chỉ hàng sau dính lại, vẫn cao 57px. */
++@media (max-width: 1100px) {
++  .top.front { top: -44px; }
++  .top.front .wrap { flex-wrap: wrap; align-content: flex-start; gap: 0 20px; height: 100px; }
++  .top.front .wrap > :not(.status) { height: 44px; line-height: 44px; }
++  .top.front .status { order: 1; flex: 1 0 100%; height: 56px; }
++  .top.front .timer { height: 40px; }
++  .top.front .brand { margin-right: auto; }
++  .top.front .push { margin-left: 0; }
++}
++/* Nhãn tiếng Anh dài hơn nên bỏ giá sớm hơn. */
++@media (max-width: 420px) { :root:lang(en) .cta small { display: none; } }
++@media (max-width: 350px) { .cta small { display: none; } }
++
+ @media (max-width: 1240px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .art.across { display: none; } .art.down { display: block; } }
+ @media (max-width: 940px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip .wrap { flex-wrap: wrap; align-content: center; gap: 8px; height: 104px; } .strip input { width: 100%; } .pills { flex: 1 0 100%; } .offer, .terms-part { scroll-margin-top: 178px; } }
+ @media (max-width: 620px) {
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 0eadf2c..6ca00a2 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -244,6 +244,16 @@ test('trang công khai không còn chọn giờ và chỉ có đúng một nút
+   assert.equal(app.match(/t\('rent'\)/g).length, 1);
+ });
+ 
++test('nút khóa tiếng Hàn đứng ngay sau đồng hồ, có đủ hai ngôn ngữ và đủ tương phản', () => {
++  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
++  assert.match(read('index.html'), /<div class="status">\s*<div class="timer locked" id="timer">.*<\/div>\s*<a class="cta" href="\/korean-course"><span data-t="krCta">[^<]+<\/span><small data-t="krCtaPrice">[^<]+<\/small><\/a>\s*<\/div>/);
++  for (const key of ['krCta', 'krCtaPrice']) assert.match(read('sp/common.js'), new RegExp(`${key}: \\['[^']+', '[^']+'\\]`));
++  const rule = read('sp/home.css').match(/^\.cta \{.*\}$/m)[0];
++  assert.match(rule, /background: #00a82d; color: #fff/);
++  assert.ok(Number(rule.match(/font-size: (\d+)px/)[1]) >= 18.67 && /font-weight: 700/.test(rule), 'chữ trắng trên #00a82d cần cỡ chữ lớn, đậm');
++  assert.doesNotMatch(rule, /radius|shadow/);
++});
++
+ test('hướng dẫn không có nút thuê hay link; danh sách và khối giá đứng sau; API danh sách không có nội dung', async (t) => {
+   const app = readFileSync(new URL('../site/sp/app.js', import.meta.url), 'utf8');
+   const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
+```
+
 ## [kho-a-tie-ng-ha-n-nu-t-mo-ba-n-va-go-trong-trang-20261225-092126-3d564af] Khóa tiếng Hàn: nút Mở bán và Gỡ trong trang quản trị
 <!-- coding-task id=kho-a-tie-ng-ha-n-nu-t-mo-ba-n-va-go-trong-trang-20261225-092126-3d564af -->
 

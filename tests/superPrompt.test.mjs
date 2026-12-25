@@ -244,6 +244,16 @@ test('trang công khai không còn chọn giờ và chỉ có đúng một nút 
   assert.equal(app.match(/t\('rent'\)/g).length, 1);
 });
 
+test('nút khóa tiếng Hàn đứng ngay sau đồng hồ, có đủ hai ngôn ngữ và đủ tương phản', () => {
+  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+  assert.match(read('index.html'), /<div class="status">\s*<div class="timer locked" id="timer">.*<\/div>\s*<a class="cta" href="\/korean-course"><span data-t="krCta">[^<]+<\/span><small data-t="krCtaPrice">[^<]+<\/small><\/a>\s*<\/div>/);
+  for (const key of ['krCta', 'krCtaPrice']) assert.match(read('sp/common.js'), new RegExp(`${key}: \\['[^']+', '[^']+'\\]`));
+  const rule = read('sp/home.css').match(/^\.cta \{.*\}$/m)[0];
+  assert.match(rule, /background: #00a82d; color: #fff/);
+  assert.ok(Number(rule.match(/font-size: (\d+)px/)[1]) >= 18.67 && /font-weight: 700/.test(rule), 'chữ trắng trên #00a82d cần cỡ chữ lớn, đậm');
+  assert.doesNotMatch(rule, /radius|shadow/);
+});
+
 test('hướng dẫn không có nút thuê hay link; danh sách và khối giá đứng sau; API danh sách không có nội dung', async (t) => {
   const app = readFileSync(new URL('../site/sp/app.js', import.meta.url), 'utf8');
   const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
